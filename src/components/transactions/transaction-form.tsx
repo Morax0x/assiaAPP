@@ -2,7 +2,6 @@
 import { DateField } from "@/components/ui/date-field";
 import * as React from "react";
 import { ClientPicker } from "@/components/ui/client-picker";
-import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -54,13 +53,16 @@ export function TransactionForm({
   }
 
   const [clientId, setClientId] = React.useState(initial.client_id ?? "");
+  const [newName, setNewName] = React.useState("");
   return (
     <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess={mode === "edit"}>
       <Step n={1} title="لمن هذه المعاملة، وما هي؟">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="العميل" hint="" className="sm:col-span-2">
-            <ClientPicker name="client_id" clients={clients} value={clientId} onChange={setClientId} required />
-            <Link href="/clients/new" className="mt-1.5 inline-block text-sm font-medium text-navy hover:underline">العميل غير موجود؟ أضفه أولاً</Link>
+            <ClientPicker
+              name="client_id" clients={clients} value={clientId} onChange={setClientId} required
+              {...(mode === "new" ? { newName, onNewName: setNewName, newField: "client_name", placeholder: "اكتب اسم العميل، يُربط إن كان موجوداً وإلا يُضاف" } : {})}
+            />
           </Field>
           <Field label="عنوان المعاملة (اختياري)" hint="إن تركته فارغاً يُكتب تلقائياً من أول بند" className="sm:col-span-2">
             <Input name="title" defaultValue={initial.title ?? ""} placeholder="مثال: تجديد رخصة شركة النور" />

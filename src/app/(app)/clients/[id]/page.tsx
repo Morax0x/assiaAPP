@@ -8,6 +8,7 @@ import { ActionDialog } from "@/components/ui/action-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ClientFields } from "@/components/clients/client-form";
 import { DocumentsPanel, type DocRow } from "@/components/documents/documents-panel";
+import { LinkTransactionsDialog, type LinkableTxn } from "@/components/transactions/link-transactions-dialog";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/auth";
@@ -28,6 +29,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     supabase.from("document_types").select("id,name").order("sort_order"),
   ]);
   if (!c) notFound();
+  const { data: others } = s.perms.has("txn.write")
+    ? await supabase.from("transactions_list").select("id,ref_no,title,client_name,created_at,total").neq("client_id", id).order("created_at", { ascending: false }).limit(200)
+    : { data: [] as LinkableTxn[] };
 
   // People inside this company's file, the list of possible companies, and where documents can be moved
   const [{ data: allClients }, { data: kids }] = await Promise.all([
@@ -108,7 +112,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
         <div className="space-y-4 lg:col-span-2">
           <Card>
-            <CardHeader title={`المعاملات (${txns?.length ?? 0})`} />
+            <CardHeader title={`المعاملات (${txns?.length ?? 0})`} action={s.perms.has("txn.write") && <LinkTransactionsDialog clientId={c.id} clientName={c.name} txns={(others ?? []).map((t) => ({ ...t, total: Number(t.total) })) as LinkableTxn[]} />} />
             {!txns?.length ? (
               <Empty title="لا توجد معاملات لهذا العميل" />
             ) : (

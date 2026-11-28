@@ -3,6 +3,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { signedDownload } from "@/lib/storage";
 import { requireAction } from "@/lib/auth";
 import { safe, formObj, emptyToNull, type Result } from "@/lib/action";
@@ -11,7 +12,8 @@ import { itemTotals, parseItems, titleFromItems } from "@/lib/items";
 const num = (label: string) => z.coerce.number({ message: `${label} غير صالح` }).min(0, `${label} لا يمكن أن يكون سالباً`);
 
 const txnSchema = z.object({
-  client_id: z.string().uuid("اختر العميل"),
+  client_id: z.string().optional(),
+  client_name: z.string().max(150).optional(),
   title: z.string().optional(),
   assignee_id: z.string().optional(),
   discount: num("الخصم").default(0),
@@ -41,9 +43,10 @@ function parseTxn(fd: FormData) {
   const title = (v.title && v.title.trim().length >= 2 ? v.title.trim() : titleFromItems(items));
   return {
     items,
+    clientName: (v.client_name ?? "").trim().replace(/\s+/g, " "),
     txnDate: v.txn_date || null,
     row: {
-      client_id: v.client_id, title, assignee_id: emptyToNull(v.assignee_id),
+      client_id: v.client_id ?? "", title, assignee_id: emptyToNull(v.assignee_id),
       govt_fees: govt, office_fee: fee, discount: v.discount,
       due_date: emptyToNull(v.due_date), status: v.status, internal_notes: emptyToNull(v.internal_notes),
     },
@@ -53,8 +56,21 @@ function parseTxn(fd: FormData) {
 export async function createTransaction(fd: FormData): Promise<Result<{ id: string }>> {
   return safe(async () => {
     const s = await requireAction("txn.write");
-    const { row, items, txnDate } = parseTxn(fd);
+    const { row, items, txnDate, clientName } = parseTxn(fd);
     const supabase = await createClient();
+    // a typed name: link it to the existing client with that name, otherwise add a new client on the spot
+    if (!row.client_id) {
+      if (clientName.length < 2) throw new Error("اختر العميل أو اكتب اسمه");
+      const { data: found } = await supabase.from("clients").select("id").is("deleted_at", null).ilike("name", clientName.replace(/[%_]/g, "")).limit(1);
+      if (found?.[0]) row.client_id = found[0].id as string;
+      else {
+        await requireAction("clients.write");
+        const { data: made, error: ce } = await supabase.from("clients").insert({ name: clientName, kind: "individual", created_by: s.userId }).select("id").single();
+        if (ce) throw ce;
+        row.client_id = made.id as string;
+        revalidatePath("/clients");
+      }
+    }
     const created = txnDate && txnDate !== new Date().toISOString().slice(0, 10) ? { created_at: `${txnDate}T12:00:00Z` } : {};
     const { data, error } = await supabase.from("transactions").insert({ ...row, ...created, created_by: s.userId }).select("id").single();
     if (error) throw error;
@@ -79,10 +95,31 @@ export async function createTransactionAndGo(fd: FormData): Promise<Result<never
   redirect(`/transactions/${(r.data as { id: string }).id}`);
 }
 
+/** Moves existing transactions (and their recorded payments) under another client file, e.g. a company. */
+export async function linkTransactionsToClient(clientId: string, ids: string[]): Promise<Result<{ linked: number }>> {
+  return safe(async () => {
+    await requireAction("txn.write");
+    const list = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 200);
+    if (!list.length) throw new Error("لم تحدد معاملة");
+    const supabase = await createClient();
+    const { data: c } = await supabase.from("clients").select("id").eq("id", clientId).is("deleted_at", null).maybeSingle();
+    if (!c) throw new Error("العميل غير موجود");
+    const { error } = await supabase.from("transactions").update({ client_id: clientId }).in("id", list).is("deleted_at", null);
+    if (error) throw error;
+    // keep the payments' client in step so statements and balances follow the transaction
+    const { error: le } = await createAdminClient().from("ledger_entries").update({ client_id: clientId }).in("transaction_id", list);
+    if (le) throw le;
+    ["/transactions", "/clients", "/dashboard", "/treasury"].forEach((p) => revalidatePath(p));
+    revalidatePath(`/clients/${clientId}`);
+    return { linked: list.length };
+  });
+}
+
 export async function updateTransaction(id: string, fd: FormData): Promise<Result> {
   return safe(async () => {
     await requireAction("txn.write");
     const { row, items, txnDate } = parseTxn(fd);
+    if (!/^[0-9a-f-]{36}$/i.test(row.client_id)) throw new Error("اختر العميل");
     const supabase = await createClient();
     const patch: Record<string, unknown> = { ...row };
     if (txnDate) {
