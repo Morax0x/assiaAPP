@@ -163,7 +163,11 @@ option { background: var(--color-surface); color: var(--color-ink); }
 :root[data-theme="dark"] .dark-hide { display: none; }
 
 /* Official UAE dirham sign (U+20C3). Tiny font that only supplies this one character; MIT, from the "dirham" package. */
-@font-face { font-family: "Dirham-Sans"; font-weight: 400; size-adjust: 122%; font-display: swap; unicode-range: U+20C3; src: url("/fonts/DirhamSign-Sans.woff2") format("woff2"), url("/fonts/DirhamSign-Sans.ttf") format("truetype"); }
+@font-face { font-family: "Dirham-Sans"; font-weight: 100 900; font-display: swap; unicode-range: U+20C3; src: url("/fonts/DirhamSign-Sans.woff2") format("woff2"), url("/fonts/DirhamSign-Sans.ttf") format("truetype"); }
+/* Ordinary (non-retina) screens cannot show the two thin bars at 14-16px: draw the sign bigger and heavier there. Phones keep the finer drawing. */
+@media (max-resolution: 1.9dppx) {
+  @font-face { font-family: "Dirham-Sans"; font-weight: 400; size-adjust: 140%; font-display: swap; unicode-range: U+20C3; src: url("/fonts/DirhamSign-Sans.woff2") format("woff2"), url("/fonts/DirhamSign-Sans.ttf") format("truetype"); }
+}
 
 /* Invoice / quote fonts. Put the font files in public/fonts (names below); until then the stand-ins are used. */
 @font-face { font-family: "Droid Arabic Kufi"; font-weight: 400; font-display: swap; src: local("Droid Arabic Kufi"), url("/fonts/DroidArabicKufi-Regular.woff2") format("woff2"), url("/fonts/DroidArabicKufi-Regular.ttf") format("truetype"); }
