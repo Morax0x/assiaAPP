@@ -19,7 +19,7 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
     supabase.from("account_balances").select("*").order("kind"),
     supabase.from("expense_categories").select("id,name").eq("is_active", true).order("name"),
     supabase.from("ledger_entries")
-      .select("id,account_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
+      .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
       .order("occurred_at", { ascending: false }).limit(500),
     supabase.from("reconciliations").select("id,system_balance,actual_balance,difference,reconciled_at,note,accounts(name),profiles(full_name)").order("reconciled_at", { ascending: false }).limit(30),
   ]);
@@ -54,7 +54,7 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
-      <LedgerList rows={(entries ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} canWrite={canWrite} />
+      <LedgerList rows={(entries ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={cats ?? []} canWrite={canWrite} />
       <Card className="mt-5">
         <div className="border-b border-line px-4 py-3 text-base font-semibold">سجل جرد الصندوق</div>
         {!(recs?.length) ? (

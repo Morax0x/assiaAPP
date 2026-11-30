@@ -32,7 +32,7 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
         if (!list.length) return null;
         return (
           <div key={g.key} className="mb-2">
-            {collapsed ? <div className="mx-3 my-2 border-t border-line" /> : <div className="px-3 pb-1.5 pt-3 text-xs font-bold tracking-wide text-ink-3">{g.label}</div>}
+            {collapsed ? <div className="mx-3 my-2 border-t border-side-line" /> : <div className="px-3 pb-1.5 pt-4 text-[11px] font-semibold text-side-mute">{g.label}</div>}
             <div className="space-y-0.5">
               {list.map((n) => {
                 const active = isActive(path, n.href);
@@ -41,13 +41,13 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                     key={n.href} href={n.href} title={collapsed ? n.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-11 items-center gap-3 rounded-ctl px-3 py-2 text-[15px] leading-snug transition-colors",
+                      "relative flex min-h-10 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors",
                       collapsed && "justify-center px-0",
-                      active ? "bg-navy-soft font-semibold text-navy" : "text-ink-2 hover:bg-mute-soft hover:text-ink",
+                      active ? "bg-white/10 font-semibold text-white" : "text-side-ink hover:bg-side-hover hover:text-white",
                     )}
                   >
-                    {active && !collapsed && <span className="absolute inset-y-2 end-0 w-1 rounded-full bg-navy" />}
-                    <n.icon className="size-5 shrink-0" strokeWidth={1.75} />
+                    {active && !collapsed && <span className="absolute inset-y-2.5 start-0 w-[3px] rounded-full bg-orange" />}
+                    <n.icon className={cn("size-[18px] shrink-0", active ? "text-white" : "text-side-mute")} strokeWidth={1.75} />
                     {!collapsed && <span className="flex-1">{n.label}</span>}
                     {!collapsed && n.href === "/alerts" && alertCount > 0 && (
                       <span className="rounded-full bg-orange px-2 text-xs font-semibold leading-5 text-white num">{alertCount}</span>
@@ -100,19 +100,19 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden border-e border-line bg-surface transition-[width] md:flex",
+          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden bg-side transition-[width] md:flex",
           collapsed ? "w-[68px]" : "w-60",
         )}
       >
-        <div className={cn("flex h-14 items-center border-b border-line", collapsed ? "justify-center" : "px-4")}>
-          <Brand compact={collapsed} />
+        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-4")}>
+          <Brand compact={collapsed} onDark />
         </div>
-        <nav className="flex-1 overflow-y-auto p-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
-        <div className="border-t border-line p-2">
-          {!collapsed && <DisplayMenuButton className="mb-1 h-9 text-xs text-ink-3" />}
+        <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
+        <div className="border-t border-side-line p-2.5">
+          {!collapsed && <DisplayMenuButton className="mb-1 h-9 text-xs text-side-mute hover:bg-side-hover hover:text-white" />}
           <button
             onClick={toggle}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-ink-3 hover:bg-mute-soft"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-white"
             aria-label="طي القائمة"
           >
             {collapsed ? <ChevronsLeft className="size-4" strokeWidth={1.75} /> : <><ChevronsRight className="size-4" strokeWidth={1.75} /> طي القائمة</>}
@@ -122,15 +122,15 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
 
       <div className={cn("transition-[padding] print:!ps-0", collapsed ? "md:ps-[68px]" : "md:ps-60")}>
         {/* Topbar */}
-        <header className="sticky top-0 z-20 print:hidden border-b border-line bg-surface/95 backdrop-blur safe-t">
-          <div className="flex h-14 items-center gap-2 px-3 md:px-6">
+        <header className="sticky top-0 z-20 print:hidden border-b border-line bg-bg/85 backdrop-blur safe-t">
+          <div className="flex h-16 items-center gap-2 px-3 md:px-8">
             <button className="rounded-md p-2 text-ink-2 hover:bg-mute-soft md:hidden" onClick={() => setDrawer(true)} aria-label="القائمة">
               <Menu className="size-5" strokeWidth={1.75} />
             </button>
             <Link href="/dashboard" className="md:hidden" aria-label="الصفحة الرئيسية"><LogoMark className="size-7" /></Link>
             <button
               onClick={() => setPalette(true)}
-              className="ms-auto flex h-10 min-w-0 items-center gap-2 rounded-ctl border border-line bg-bg px-3 text-sm text-ink-3 hover:border-line-strong md:ms-0 md:w-80"
+              className="ms-auto flex h-10 min-w-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-ink-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-line-strong md:ms-0 md:w-96"
             >
               <Search className="size-4" strokeWidth={1.75} />
               <span className="flex-1 text-start">ابحث هنا</span>
@@ -161,30 +161,30 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-3 pb-28 pt-5 md:px-6 md:pb-10 md:pt-7">{children}</main>
+        <main className="mx-auto w-full max-w-[84rem] px-3 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">{children}</main>
       </div>
 
       {/* Mobile drawer */}
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
-          <div className="absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-surface safe-t">
-            <div className="flex h-14 items-center justify-between border-b border-line px-4">
-              <div onClick={() => setDrawer(false)}><Brand /></div>
-              <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 hover:bg-mute-soft" aria-label="إغلاق">
+          <div className="absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-side safe-t">
+            <div className="flex h-16 items-center justify-between px-4">
+              <div onClick={() => setDrawer(false)}><Brand onDark /></div>
+              <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-side-ink hover:bg-side-hover" aria-label="إغلاق">
                 <X className="size-5" strokeWidth={1.75} />
               </button>
             </div>
-            <nav className="min-h-0 flex-1 overflow-y-auto p-2"><NavGroups items={items} path={path} alertCount={alertCount} /></nav>
-            <div className="shrink-0 border-t border-line p-3 safe-b">
-              <DisplayMenuButton className="mb-2 border border-line" />
+            <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} alertCount={alertCount} /></nav>
+            <div className="shrink-0 border-t border-side-line p-3 safe-b">
+              <DisplayMenuButton className="mb-2 border border-side-line text-side-ink hover:bg-side-hover" />
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-sm font-medium">{user.name}</div>
-                  <div className="truncate text-xs text-ink-3">{user.role}</div>
+                  <div className="truncate text-sm font-medium text-white">{user.name}</div>
+                  <div className="truncate text-xs text-side-mute">{user.role}</div>
                 </div>
                 <form action={signOut}>
-                  <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-line px-3 text-sm text-ink-2" aria-label="تسجيل الخروج">
+                  <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-side-line px-3 text-sm text-side-ink hover:bg-side-hover" aria-label="تسجيل الخروج">
                     <LogOut className="size-4" strokeWidth={1.75} /> خروج
                   </button>
                 </form>
@@ -195,7 +195,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       )}
 
       {/* Mobile bottom nav + FAB */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-surface md:hidden safe-b">
+      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-surface/95 backdrop-blur md:hidden safe-b">
         <div className="grid grid-cols-4">
           {mobilePrimary.map((n) => {
             const active = isActive(path, n.href);

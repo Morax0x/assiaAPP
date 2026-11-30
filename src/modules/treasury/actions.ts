@@ -51,6 +51,40 @@ export async function addExpense(fd: FormData): Promise<Result> {
   });
 }
 
+/** Edit an operating expense in place (amount, account, item, date, description). */
+export async function updateExpense(id: string, fd: FormData): Promise<Result> {
+  return safe(async () => {
+    await requireAction("treasury.write");
+    const v = expenseSchema.parse(formObj(fd));
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("حركة غير صالحة");
+    const supabase = await createClient();
+    const { data: cur } = await supabase.from("ledger_entries").select("id,kind,voided_at").eq("id", id).maybeSingle();
+    if (!cur || cur.kind !== "expense") throw new Error("هذه الحركة ليست مصروفاً");
+    if (cur.voided_at) throw new Error("الحركة ملغاة");
+    let categoryId = v.category_id;
+    if (!/^[0-9a-f-]{36}$/i.test(categoryId)) {
+      const name = (categoryId === "__new" ? v.category_new ?? "" : categoryId.replace(/^new:/, "")).trim().replace(/\s+/g, " ");
+      if (name.length < 2) throw new Error("اكتب اسم البند");
+      const admin = createAdminClient();
+      const { data: ex } = await admin.from("expense_categories").select("id").ilike("name", name.replace(/[%_]/g, "")).limit(1);
+      if (ex?.[0]) categoryId = ex[0].id as string;
+      else {
+        const { data: made, error: ce } = await admin.from("expense_categories").insert({ name }).select("id").single();
+        if (ce) throw ce;
+        categoryId = made.id as string;
+      }
+    }
+    const patch: Record<string, unknown> = {
+      account_id: v.account_id, amount: v.amount, category_id: categoryId, description: emptyToNull(v.description),
+    };
+    if (v.occurred_at) patch.occurred_at = new Date(v.occurred_at).toISOString();
+    if (v.receipt_path) patch.receipt_path = v.receipt_path;
+    const { error } = await supabase.from("ledger_entries").update(patch).eq("id", id);
+    if (error) throw error;
+    done();
+  });
+}
+
 export async function addTransfer(fd: FormData): Promise<Result> {
   return safe(async () => {
     await requireAction("treasury.write");

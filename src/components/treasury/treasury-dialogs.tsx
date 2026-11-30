@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ActionDialog } from "@/components/ui/action-form";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { uploadPrivate } from "@/lib/upload";
-import { addExpense, addTransfer, reconcile, setBalances } from "@/modules/treasury/actions";
+import { addExpense, addTransfer, reconcile, setBalances, updateExpense } from "@/modules/treasury/actions";
 
 type Acc = { id: string; name: string; balance?: number };
 type Cat = { id: string; name: string };
@@ -60,6 +60,39 @@ export function ExpenseDialog({ accounts, categories, defaultOpen }: { accounts:
             <input type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f).then(() => router.refresh()); }} />
           </label>
         </div>
+      </div>
+    </ActionDialog>
+  );
+}
+
+export type ExpenseEntry = { id: string; amount: number; account_id: string; category_id: string | null; category_name: string | null; description: string | null; occurred_at: string };
+
+/** Edit an existing expense: same form as adding one, pre-filled. */
+export function EditExpenseDialog({ entry, accounts, categories }: { entry: ExpenseEntry; accounts: Acc[]; categories: Cat[] }) {
+  const [cat, setCat] = React.useState(entry.category_id ?? "");
+  const inList = categories.some((c) => c.id === entry.category_id);
+  return (
+    <ActionDialog
+      title="تعديل المصروف" submitLabel="حفظ التعديل" action={(fd) => updateExpense(entry.id, fd)}
+      trigger={<PencilLine />} triggerProps={{ variant: "ghost", size: "icon", "aria-label": "تعديل المصروف", title: "تعديل" } as React.ComponentProps<typeof ActionDialog>["triggerProps"]}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="المبلغ"><Input name="amount" type="number" step="0.01" min="0.01" required defaultValue={entry.amount} dir="ltr" className="text-start" /></Field>
+        <Field label="البند">
+          <Select name="category_id" required value={cat} onChange={(e) => setCat(e.target.value)}>
+            <option value="" disabled>اختر البند</option>
+            {!inList && entry.category_id && <option value={entry.category_id}>{entry.category_name ?? "بند"}</option>}
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {!categories.some((c) => c.name.trim() === "رصيد") && <option value="new:رصيد">رصيد</option>}
+            <option value="__new">بند آخر — أكتبه بنفسي</option>
+          </Select>
+          {cat === "__new" && <Input name="category_new" required minLength={2} maxLength={60} autoFocus placeholder="اكتب اسم البند" className="mt-2" />}
+        </Field>
+        <Field label="يُدفع من">
+          <Select name="account_id" required defaultValue={entry.account_id}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+        </Field>
+        <Field label="التاريخ"><DateField name="occurred_at" defaultValue={entry.occurred_at.slice(0, 10)} /></Field>
+        <Field label="الوصف" className="sm:col-span-2"><Textarea name="description" className="min-h-16" defaultValue={entry.description ?? ""} /></Field>
       </div>
     </ActionDialog>
   );

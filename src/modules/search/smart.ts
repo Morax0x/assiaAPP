@@ -5,6 +5,7 @@ import {
   BUCKET_LABEL, LEDGER_KIND_LABEL, METHOD_LABEL, PAY_STATUS_LABEL, TXN_STATUS_LABEL,
 } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/utils";
+import { arPattern } from "@/lib/ar-search";
 
 export type Tone = "ok" | "warn" | "bad" | "mute" | "navy" | "orange";
 export type SmartItem = { id: string; title: string; sub?: string; meta?: string; badge?: { label: string; tone: Tone }; href: string };
@@ -116,7 +117,7 @@ export async function smartSearch(raw: string): Promise<SmartResult> {
 
   const terms = origTokens.filter((_, i) => !used[i] && !STOP.has(normTokens[i]) && normTokens[i].length >= 2);
   const term = terms.join(" ").replace(/[%,()*"\\]/g, " ").replace(/\s+/g, " ").trim();
-  const like = term ? `%${term}%` : "";
+  const like = term ? arPattern(term) : "";
   const likeQ = `"${like}"`; // quoted for PostgREST or() filters
 
   const anyIntent = wantsDocs || wantsTxn || wantsClients || wantsMoney || expireIntent || debtIntent || hasStatusWord || partialIntent || paidIntent || !!matchedType;
@@ -224,7 +225,7 @@ export async function smartSearch(raw: string): Promise<SmartResult> {
     // documents without an expiry date are searchable too (plain files)
     if (!expireIntent && !range) {
       let pq = supabase.from("documents").select("id,client_id,title,mime_type,document_types(name),clients(name)").is("deleted_at", null).eq("is_current", true).is("expiry_date", null).limit(15);
-      if (term) pq = clientIds.length ? pq.or(`title.ilike.${likeQ},client_id.in.(${clientIds.join(",")})`) : pq.ilike("title", like);
+      if (term) pq = clientIds.length ? pq.or(`title.ilike.${likeQ},folder.ilike.${likeQ},client_id.in.(${clientIds.join(",")})`) : pq.or(`title.ilike.${likeQ},folder.ilike.${likeQ}`);
       if (matchedType) pq = pq.eq("type_id", matchedType.id);
       const { data: plain } = await pq;
       items = items.concat((plain ?? []).map((d) => {

@@ -9,19 +9,20 @@ import { Select } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { EditExpenseDialog } from "@/components/treasury/treasury-dialogs";
 import { getReceiptUrl, voidEntry } from "@/modules/treasury/actions";
 import { LEDGER_KIND_LABEL, METHOD_LABEL } from "@/lib/permissions";
 import { fmtDateTime, money } from "@/lib/utils";
 
 export type LedgerRow = {
-  id: string; account_id: string; direction: "in" | "out"; kind: string; amount: number; method: string | null;
+  id: string; account_id: string; category_id: string | null; direction: "in" | "out"; kind: string; amount: number; method: string | null;
   occurred_at: string; description: string | null; receipt_path: string | null; voided_at: string | null;
   reference_no: string | null; paid_by: string | null;
   accounts: { name: string } | null; expense_categories: { name: string } | null; transactions: { id: string; ref_no: string; title: string } | null;
   clients: { id: string; name: string } | null; profiles: { full_name: string } | null;
 };
 
-export function LedgerList({ rows, accounts, canWrite }: { rows: LedgerRow[]; accounts: { id: string; name: string }[]; canWrite: boolean }) {
+export function LedgerList({ rows, accounts, categories, canWrite }: { rows: LedgerRow[]; accounts: { id: string; name: string }[]; categories: { id: string; name: string }[]; canWrite: boolean }) {
   const router = useRouter();
   const [acc, setAcc] = React.useState("");
   const [kind, setKind] = React.useState("");
@@ -73,6 +74,12 @@ export function LedgerList({ rows, accounts, canWrite }: { rows: LedgerRow[]; ac
                   </div>
                   <span className={`text-sm font-semibold num ${r.kind === "transfer" ? "" : isIn ? "text-ok" : "text-bad"}`}>{isIn ? "+" : "−"}{money(r.amount)}</span>
                   {r.receipt_path && <Button size="icon" variant="ghost" onClick={() => receipt(r.id)} aria-label="الإيصال"><Paperclip /></Button>}
+                  {canWrite && !r.voided_at && r.kind === "expense" && (
+                    <EditExpenseDialog
+                      accounts={accounts} categories={categories}
+                      entry={{ id: r.id, amount: Number(r.amount), account_id: r.account_id, category_id: r.category_id, category_name: r.expense_categories?.name ?? null, description: r.description, occurred_at: r.occurred_at }}
+                    />
+                  )}
                   {canWrite && !r.voided_at && (
                     <ConfirmButton size="icon" variant="ghost" title="إلغاء الحركة" message={r.kind === "transfer" ? "سيُلغى طرفا التحويل معاً وتعود الأرصدة كما كانت." : "ستُلغى الحركة ويُعاد احتساب الرصيد. لا تُحذف من السجل."} action={() => voidEntry(r.id)} confirmLabel="إلغاء الحركة" onDone={() => router.refresh()}>
                       <Ban className="text-ink-3" />

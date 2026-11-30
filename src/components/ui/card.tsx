@@ -3,13 +3,13 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_14px_-6px_rgba(15,23,42,0.08)]", className)} {...p} />;
+  return <div className={cn("rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]", className)} {...p} />;
 }
 
 export function CardHeader({ title, action, className }: { title: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex min-h-14 items-center justify-between gap-3 rounded-t-card border-b border-line bg-bg/60 px-4 py-2.5", className)}>
-      <h2 className="text-base font-bold text-ink">{title}</h2>
+    <div className={cn("flex min-h-14 items-center justify-between gap-3 rounded-t-card border-b border-line px-4 py-2.5", className)}>
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
       {action}
     </div>
   );
@@ -32,7 +32,7 @@ export function PageHeader({
       {back && <BackLink href={back.href} label={back.label} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[1.75rem]">{title}</h1>
+          <h1 className="text-[1.6rem] font-bold tracking-tight text-ink md:text-[1.9rem]">{title}</h1>
           {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-ink-3">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -88,8 +88,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               {q.party_phone && <div className="flex justify-between text-sm"><dt className="text-ink-3">الهاتف</dt><dd className="num" dir="ltr">{q.party_phone}</dd></div>}
             </dl>
           </Card>
-          {s.perms.has("txn.delete") && !converted && (
-            <ConfirmButton variant="danger" className="w-full" title="حذف عرض السعر" message="سيُحذف عرض السعر من القائمة." action={deleteQuote.bind(null, id)} confirmLabel="حذف"><Trash2 /> حذف العرض</ConfirmButton>
+          {s.perms.has("txn.delete") && (
+            <ConfirmButton variant="danger" className="w-full" title="حذف عرض السعر" message={converted ? "سيُحذف عرض السعر من القائمة، وتبقى المعاملة المحوّلة منه كما هي." : "سيُحذف عرض السعر من القائمة."} action={deleteQuote.bind(null, id)} confirmLabel="حذف"><Trash2 /> حذف العرض</ConfirmButton>
           )}
         </div>
       </div>

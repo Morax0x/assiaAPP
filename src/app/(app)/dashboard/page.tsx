@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FileClock, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
-import { Card, CardHeader, Empty, PageHeader } from "@/components/ui/card";
+import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
@@ -59,38 +59,41 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <section className="mb-5 overflow-hidden rounded-card bg-gradient-to-l from-[#1b4678] to-[#204f89] p-5 text-white shadow-sm md:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-sm text-white/75">{new Intl.DateTimeFormat("ar-AE", { dateStyle: "full" }).format(new Date())}</div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight md:text-3xl">مرحباً {s.profile.full_name.split(" ")[0]}</h1>
-          </div>
-          <dl className="grid w-full grid-cols-3 gap-2 text-center sm:w-auto sm:gap-3">
-            {([["معاملات اليوم", String(todayCount ?? 0)], ["قيد الإجراء", String(st.in_progress ?? 0)], ["تنبيهات عاجلة", String(st.urgent_docs ?? 0)]] as const).map(([l, v]) => (
-              <div key={l} className="min-w-0 rounded-xl bg-white/15 px-2 py-2 sm:min-w-[5.5rem] sm:px-3">
-                <dd className="text-2xl font-bold num">{v}</dd>
-                <dt className="text-[11px] text-white/80">{l}</dt>
-              </div>
-            ))}
-          </dl>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-sm text-ink-3">{new Intl.DateTimeFormat("ar-AE", { dateStyle: "full" }).format(new Date())}</div>
+          <h1 className="mt-1 text-[1.6rem] font-bold tracking-tight md:text-[2rem]">مرحباً {s.profile.full_name.split(" ")[0]}</h1>
+          <p className="mt-1 text-[15px] text-ink-2">
+            {(todayCount ?? 0) > 0 ? `سُجّلت اليوم ${todayCount} معاملة` : "لم تُسجَّل معاملات اليوم بعد"}
+            {Number(st.urgent_docs) > 0 ? ` · ${st.urgent_docs} تنبيه يحتاج متابعة` : ""}
+          </p>
         </div>
-      </section>
+        {s.perms.has("txn.write") && (
+          <Button asChild variant="accent" size="lg"><Link href="/transactions/new"><FilePlus2 /> معاملة جديدة</Link></Button>
+        )}
+      </header>
 
-      <nav aria-label="إجراءات سريعة" className="mb-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="mb-6 grid overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:grid-cols-2 lg:grid-cols-4 [&>*]:border-line max-sm:[&>*+*]:border-t sm:[&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 lg:[&>*+*]:border-s sm:max-lg:[&>*:nth-child(even)]:border-s">
+        {st.cash_balance !== null && st.cash_balance !== undefined && <Stat icon={Banknote} label="رصيد الكاش" value={money(st.cash_balance)} />}
+        {st.bank_balance !== null && st.bank_balance !== undefined && <Stat icon={CreditCard} label="رصيد البطاقة" value={money(st.bank_balance)} />}
+        {s.perms.has("receivables.view") && <Stat icon={WalletCards} label="متبقٍ على العملاء" value={money(owedTotal)} sub={`${owing?.length ?? 0} معاملة`} href="/receivables" tone={owedTotal > 0 ? "warn" : undefined} />}
+        <Stat icon={FileClock} label="قيد الإجراء" value={String(st.in_progress ?? 0)} sub={`${st.completed_month ?? 0} مكتملة هذا الشهر`} href="/transactions" />
+      </div>
+
+      <nav aria-label="إجراءات سريعة" className="-mx-3 mb-6 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
         {([
-          s.perms.has("txn.write") && { href: "/transactions/new", label: "معاملة جديدة", icon: FilePlus2, main: true },
           s.perms.has("clients.write") && { href: "/clients/new", label: "عميل جديد", icon: UserPlus },
           s.perms.has("docs.write") && { href: "/documents/new", label: "رفع مستند", icon: Upload },
           s.perms.has("treasury.write") && { href: "/treasury?new=expense", label: "تسجيل مصروف", icon: Banknote },
           s.perms.has("invoices.write") && { href: "/invoices/new", label: "فاتورة جديدة", icon: Receipt },
-          s.perms.has("receivables.view") && { href: "/receivables", label: "المبالغ المتبقية", icon: WalletCards },
+          { href: "/alerts", label: "التنبيهات", icon: AlertTriangle },
           { href: "/search", label: "بحث بالصوت", icon: ScanSearch },
-        ].filter(Boolean) as { href: string; label: string; icon: typeof Upload; main?: boolean }[]).map((a) => (
+        ].filter(Boolean) as { href: string; label: string; icon: typeof Upload }[]).map((a) => (
           <Link
             key={a.href} href={a.href}
-            className={`flex min-h-[5.25rem] flex-col items-center justify-center gap-2 rounded-card border px-2 py-3 text-center text-[13px] font-medium leading-tight transition-colors sm:text-sm ${a.main ? "border-orange bg-orange text-white hover:bg-orange-hover" : "border-line bg-surface text-ink hover:border-navy hover:bg-navy-soft"}`}
+            className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink-2 transition-colors hover:border-navy/50 hover:text-navy"
           >
-            <a.icon className={`size-6 ${a.main ? "" : "text-navy"}`} strokeWidth={1.6} />
+            <a.icon className="size-4 text-navy" strokeWidth={1.75} />
             {a.label}
           </Link>
         ))}
@@ -136,14 +139,6 @@ export default async function DashboardPage() {
           </ul>
         )}
       </Card>
-
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
-        {st.cash_balance !== null && st.cash_balance !== undefined && <Kpi icon={Banknote} label="رصيد الكاش" value={money(st.cash_balance)} />}
-        {st.bank_balance !== null && st.bank_balance !== undefined && <Kpi icon={CreditCard} label="رصيد بطاقة البنك" value={money(st.bank_balance)} />}
-        <Kpi icon={FileClock} label="معاملات قيد الإجراء" value={String(st.in_progress ?? 0)} sub={`${st.completed_month ?? 0} مكتملة هذا الشهر`} href="/transactions" />
-        <Kpi icon={AlertTriangle} label="تنبيهات عاجلة" value={String(st.urgent_docs ?? 0)} sub="منتهية أو قريبة الانتهاء" tone={Number(st.urgent_docs) > 0 ? "warn" : undefined} href="/alerts" />
-        {s.perms.has("receivables.view") && <Kpi icon={WalletCards} label="متبقٍ على العملاء" value={money(owedTotal)} sub={`${owing?.length ?? 0} معاملة`} href="/receivables" tone={owedTotal > 0 ? "warn" : undefined} />}
-      </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -241,19 +236,19 @@ export default async function DashboardPage() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, sub, href, tone }: { icon: typeof Banknote; label: string; value: string | null; sub?: string; href?: string; tone?: "warn" }) {
+function Stat({ icon: Icon, label, value, sub, href, tone }: { icon: typeof Banknote; label: string; value: string | null; sub?: string; href?: string; tone?: "warn" }) {
   const body = (
-    <Card className="h-full p-4">
+    <div className="h-full px-5 py-4 transition-colors hover:bg-bg/70">
       <div className="flex items-center gap-2 text-[13px] text-ink-2">
-        <Icon className={`size-4 ${tone === "warn" ? "text-orange" : "text-navy"}`} strokeWidth={1.75} />{label}
+        <Icon className={`size-4 ${tone === "warn" ? "text-orange" : "text-ink-3"}`} strokeWidth={1.75} />{label}
       </div>
       {value === null ? (
         <div className="mt-2 text-sm text-ink-3">غير متاح لحسابك</div>
       ) : (
-        <div className="mt-2 whitespace-nowrap text-[17px] font-semibold sm:text-xl md:text-2xl"><span className="num">{value}</span></div>
+        <div className="mt-1.5 whitespace-nowrap text-[1.45rem] font-semibold tracking-tight md:text-[1.7rem]"><span className="num">{value}</span></div>
       )}
-      {sub && <div className="mt-1 text-xs text-ink-3">{sub}</div>}
-    </Card>
+      <div className="mt-0.5 min-h-4 text-xs text-ink-3">{sub}</div>
+    </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;
 }

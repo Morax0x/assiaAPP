@@ -3,13 +3,19 @@
 @theme {
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 
-  --color-bg: #f6f8fb;
+  --color-bg: #f4f6f9;
   --color-surface: #ffffff;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
-  --color-ink: #0f172a;
-  --color-ink-2: #475569;
-  --color-ink-3: #5d6b80;
+  --color-line: #e6eaf0;
+  --color-line-strong: #d3dae4;
+  --color-ink: #101828;
+  --color-ink-2: #475467;
+  --color-ink-3: #667085;
+
+  --color-side: #0f2240;
+  --color-side-hover: #172d4f;
+  --color-side-line: #1f3558;
+  --color-side-ink: #c4d0e2;
+  --color-side-mute: #7f93b0;
 
   --color-navy: #204f89;
   --color-navy-hover: #1a4072;
@@ -27,13 +33,16 @@
   --color-mute: #475569;
   --color-mute-soft: #eef1f5;
 
-  --radius-card: 14px;
-  --radius-ctl: 10px;
+  --radius-card: 12px;
+  --radius-ctl: 9px;
 }
 
 /* ---------- Dark theme (applied by data-theme="dark" on <html>) ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --color-side: #0a1526;
+  --color-side-hover: #121f36;
+  --color-side-line: #1a2a45;
   --color-bg: #0b1220;
   --color-surface: #121b2d;
   --color-line: #223049;
