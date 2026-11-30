@@ -72,7 +72,7 @@ export function DocumentSheet({ d }: { d: SheetData }) {
             {d.kind === "invoice" && <>
               <Meta lang={lang} ar="حالة الدفع" en="PAYMENT STATUS" v={d.paymentStatus ? (lang === "en" ? d.paymentStatus.en : d.paymentStatus.ar) : ""} />
               <Meta lang={lang} ar="طريقة الدفع" en="PAYMENT METHOD" v={d.methods ? (lang === "en" ? d.methods.en : d.methods.ar) : ""} />
-              <Meta lang={lang} ar="المبلغ المتبقي" en="BALANCE DUE" v={d.remaining ? `AED ${fmt(d.remaining)}` : ""} />
+              <Meta lang={lang} ar="المبلغ المتبقي" en="BALANCE DUE" v={d.remaining ? `⃃ ${fmt(d.remaining)}` : ""} />
             </>}
             {d.sourceRef && <Meta lang={lang} ar="بناءً على" en="REF" v={d.sourceRef} />}
           </dl>
@@ -120,14 +120,14 @@ export function DocumentSheet({ d }: { d: SheetData }) {
             {d.discount > 0 && <Row lang={lang} ar="الخصم" en="DISCOUNT" v={`− ${fmt(d.discount)}`} />}
             {d.kind === "receipt" ? (
               <>
-                <Row lang={lang} ar="إجمالي المستلم" en="TOTAL RECEIVED" v={`AED ${fmt(d.paid ?? 0)}`} strong />
-                <Row lang={lang} ar="المتبقي على العميل" en="BALANCE DUE" v={`AED ${fmt(d.remaining ?? 0)}`} />
+                <Row lang={lang} ar="إجمالي المستلم" en="TOTAL RECEIVED" v={`⃃ ${fmt(d.paid ?? 0)}`} strong />
+                <Row lang={lang} ar="المتبقي على العميل" en="BALANCE DUE" v={`⃃ ${fmt(d.remaining ?? 0)}`} />
               </>
             ) : (
               <>
-                <Row lang={lang} ar="الإجمالي" en="TOTAL" v={`AED ${fmt(d.total)}`} strong />
-                {d.kind === "invoice" && (d.paid ?? 0) > 0 && <Row lang={lang} ar="المدفوع" en="PAID" v={`AED ${fmt(d.paid ?? 0)}`} />}
-                {d.kind === "invoice" && (d.remaining ?? 0) > 0 && <Row lang={lang} ar="المتبقي" en="BALANCE DUE" v={`AED ${fmt(d.remaining ?? 0)}`} />}
+                <Row lang={lang} ar="الإجمالي" en="TOTAL" v={`⃃ ${fmt(d.total)}`} strong />
+                {d.kind === "invoice" && (d.paid ?? 0) > 0 && <Row lang={lang} ar="المدفوع" en="PAID" v={`⃃ ${fmt(d.paid ?? 0)}`} />}
+                {d.kind === "invoice" && (d.remaining ?? 0) > 0 && <Row lang={lang} ar="المتبقي" en="BALANCE DUE" v={`⃃ ${fmt(d.remaining ?? 0)}`} />}
               </>
             )}
           </div>

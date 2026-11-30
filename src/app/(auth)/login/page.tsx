@@ -1,5 +1,4 @@
 import { LoginForm } from "./login-form";
-import { isDemo } from "@/lib/mode";
 import { LogoMark } from "@/components/layout/logo";
 import { ShieldCheck, FolderLock, BellRing } from "lucide-react";
 
@@ -56,7 +55,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </div>
           </div>
           <div className="rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
-            <LoginForm next={next ?? "/dashboard"} passkeys={!isDemo()} />
+            <LoginForm next={next ?? "/dashboard"} />
           </div>
           <p className="mt-4 rounded-card border border-line bg-gold-soft/60 px-4 py-3.5 text-center text-sm leading-7 text-ink-2 lg:text-start">
             <b className="text-ink">موظف؟</b> لا تحتاج بريداً ولا كلمة مرور. افتح الرابط الذي ثبّته المكتب في مجموعة الموظفين، واختر اسمك.

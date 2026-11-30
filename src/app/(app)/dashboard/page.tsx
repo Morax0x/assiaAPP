@@ -8,8 +8,6 @@ import { requirePage } from "@/lib/auth";
 import { BUCKET_LABEL, LEDGER_KIND_LABEL, TXN_STATUS_LABEL } from "@/lib/permissions";
 import { daysLabel, fmtDate, fmtDateTime, money } from "@/lib/utils";
 import { CashflowChart } from "./cashflow-chart";
-import { PasskeyNudge } from "@/components/auth/passkey-buttons";
-import { isDemo } from "@/lib/mode";
 
 export const metadata = { title: "لوحة التحكم" };
 
@@ -122,8 +120,6 @@ export default async function DashboardPage() {
           )}
         </div>
       </header>
-
-      <PasskeyNudge enabled={!isDemo()} />
 
       {/* Bento */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">

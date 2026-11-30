@@ -39,7 +39,7 @@ export default async function GeneralSettings() {
             <Textarea name="quote_terms" defaultValue={o?.quote_terms ?? ""} placeholder="مثال: الأسعار قابلة للتغيير حسب رسوم الجهات الحكومية، ويُبدأ العمل بعد استلام الدفعة المقدمة." />
           </Field>
         </div>
-        <p className="text-xs text-ink-3">العملة: درهم إماراتي (AED)</p>
+        <p className="text-xs text-ink-3">العملة: درهم إماراتي (⃃)</p>
       </ActionForm>
     </Card>
     {s.profile.role === "owner" && (

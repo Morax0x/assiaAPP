@@ -5,15 +5,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function money(v: number | string | null | undefined, currency = "AED") {
+/** The official UAE dirham sign (Unicode U+20C3). It is drawn by the bundled "Dirham-Sans" font until systems ship it natively. */
+export const DIRHAM = "⃃";
+
+const AMOUNT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Formats an amount with the dirham sign in front. Pass "" as the currency for the bare number. */
+export function money(v: number | string | null | undefined, currency: string = DIRHAM) {
   const n = Number(v ?? 0);
-  // Negative amounts: isolate as left-to-right so the minus sign stays in front instead of jumping to the end in RTL text.
-  if (n < 0) return `⁦-${currency} ${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(-n)}⁩`;
-  return (
-    new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) +
-    " " +
-    currency
-  );
+  const unit = currency === "AED" ? DIRHAM : currency;
+  if (!unit) return n < 0 ? `⁦-${AMOUNT.format(-n)}⁩` : AMOUNT.format(n);
+  // Isolate as left-to-right so the sign stays in front of the figure (and the minus before it) inside RTL text.
+  return `⁦${n < 0 ? "-" : ""}${unit} ${AMOUNT.format(Math.abs(n))}⁩`;
 }
 
 export function fmtDate(d: string | Date | null | undefined) {
