@@ -34,24 +34,24 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
         if (!list.length) return null;
         return (
           <div key={g.key} className="mb-2">
-            {collapsed ? <div className="mx-3 my-2 border-t border-side-line" /> : <div className="px-3 pb-1.5 pt-4 text-[11px] font-semibold text-side-mute">{g.label}</div>}
+            {collapsed ? <div className="mx-3 my-2.5 border-t border-side-line" /> : <div className="px-3 pb-1.5 pt-5 text-[11px] font-semibold tracking-wide text-side-mute/80">{g.label}</div>}
             <div className="space-y-0.5">
               {list.map((n) => {
                 const active = isActive(path, n.href);
                 return (
                   <React.Fragment key={n.href}>
-                  {g.key === "tools" && n.href === "/settings" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
+                  {g.key === "tools" && n.href === "/settings" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
                   <Link
                     href={n.href} title={collapsed ? n.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-11 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors",
+                      "relative flex min-h-11 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors duration-150",
                       collapsed && "justify-center px-0",
-                      active ? "bg-navy-soft font-semibold text-navy" : "text-side-ink hover:bg-side-hover hover:text-ink",
+                      active ? "bg-white/[0.09] font-semibold text-white" : "text-side-ink hover:bg-side-hover hover:text-white",
                     )}
                   >
-                    {active && !collapsed && <span className="absolute inset-y-2.5 end-0 w-[3px] rounded-full bg-navy" />}
-                    <n.icon className={cn("size-[18px] shrink-0", active ? "text-navy" : "text-side-mute")} strokeWidth={1.75} />
+                    {active && !collapsed && <span className="absolute inset-y-[0.85rem] end-0 w-[3px] rounded-full bg-orange" />}
+                    <n.icon className={cn("size-[18px] shrink-0", active ? "text-orange" : "text-side-mute")} strokeWidth={1.75} />
                     {!collapsed && <span className="flex-1">{n.label}</span>}
                     {!collapsed && n.href === "/alerts" && alertCount > 0 && (
                       <span className="rounded-full bg-orange px-2 text-xs font-semibold leading-5 text-white num">{alertCount}</span>
@@ -60,7 +60,7 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                   </React.Fragment>
                 );
               })}
-              {g.key === "tools" && !list.some((n) => n.href === "/settings") && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
+              {g.key === "tools" && !list.some((n) => n.href === "/settings") && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
             </div>
           </div>
         );
@@ -74,17 +74,17 @@ function ProfileHeader({ user, active, collapsed }: { user: Props["user"]; activ
   return (
     <Link
       href="/profile" title="ملفي الشخصي" aria-current={active ? "page" : undefined}
-      className={cn("group mx-2.5 mb-1 flex flex-col items-center rounded-2xl text-center transition-colors", collapsed ? "py-2" : "px-3 py-4", active ? "bg-navy-soft" : "hover:bg-side-hover")}
+      className={cn("group mx-3 mb-3 flex items-center rounded-2xl border border-white/[0.07] bg-white/[0.04] transition-colors hover:bg-white/[0.08]", collapsed ? "justify-center p-1.5" : "gap-3 p-2.5", active && "border-white/15 bg-white/[0.09]")}
     >
-      <span className="relative">
-        <Avatar name={user.name} src={user.avatar} className={cn("ring-2 ring-surface shadow-md transition-transform group-hover:scale-105", collapsed ? "size-10 text-base" : "size-16 text-2xl")} />
-        <span className="absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-surface bg-ok" />
+      <span className="relative shrink-0">
+        <Avatar name={user.name} src={user.avatar} className={cn("transition-transform group-hover:scale-105", collapsed ? "size-9 text-sm" : "size-11 text-lg")} />
+        <span className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-side bg-ok" />
       </span>
       {!collapsed && (
-        <>
-          <span className="mt-2.5 block max-w-full truncate text-[15px] font-semibold text-ink">{user.name}</span>
-          {user.role && <span className="block max-w-full truncate text-xs text-side-mute">{user.role}</span>}
-        </>
+        <span className="min-w-0 flex-1 text-start leading-tight">
+          <span className="block truncate text-[14.5px] font-semibold text-white">{user.name}</span>
+          {user.role && <span className="mt-0.5 block truncate text-xs text-side-mute">{user.role}</span>}
+        </span>
       )}
     </Link>
   );
@@ -124,28 +124,28 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
   ].filter(Boolean) as { href: string; label: string; icon: typeof Plus }[];
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh md:bg-side print:!bg-transparent">
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden border-e border-side-line bg-side transition-[width] md:flex",
+          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden bg-side transition-[width] md:flex",
           collapsed ? "w-[72px]" : "w-[17rem]",
         )}
       >
-        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-5")}>
-          <Brand compact={collapsed} />
+        <div className={cn("flex h-[4.5rem] items-center", collapsed ? "justify-center" : "px-5")}>
+          <Brand compact={collapsed} onDark />
         </div>
         <ProfileHeader user={user} active={path === "/profile"} collapsed={collapsed} />
         <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
         <div className="border-t border-side-line p-2.5">
           <form action={signOut} className="mb-1">
-            <button className={cn("flex h-9 w-full items-center gap-2 rounded-ctl px-3 text-xs text-side-mute hover:bg-side-hover hover:text-ink", collapsed && "justify-center px-0")} title="تسجيل الخروج" aria-label="تسجيل الخروج">
+            <button className={cn("flex h-9 w-full items-center gap-2 rounded-ctl px-3 text-xs text-side-mute transition-colors hover:bg-side-hover hover:text-white", collapsed && "justify-center px-0")} title="تسجيل الخروج" aria-label="تسجيل الخروج">
               <LogOut className="size-4" strokeWidth={1.75} />{!collapsed && "تسجيل الخروج"}
             </button>
           </form>
           <button
             onClick={toggle}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-ink"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute transition-colors hover:bg-side-hover hover:text-white"
             aria-label="طي القائمة"
           >
             {collapsed ? <ChevronsLeft className="size-4" strokeWidth={1.75} /> : <><ChevronsRight className="size-4" strokeWidth={1.75} /> طي القائمة</>}
@@ -153,28 +153,30 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] print:!ps-0", collapsed ? "md:ps-[72px]" : "md:ps-[17rem]")}>
+      <div className={cn("transition-[padding] md:py-3 md:pe-3 print:!p-0", collapsed ? "md:ps-[72px]" : "md:ps-[17rem]")}>
+       <div className="min-h-dvh bg-bg md:min-h-[calc(100dvh-1.5rem)] md:overflow-clip md:rounded-[28px] md:shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_30px_60px_-30px_rgba(0,0,0,0.6)] print:rounded-none print:shadow-none">
         {/* Topbar */}
-        <header className="sticky top-0 z-20 print:hidden border-b border-line bg-bg/85 backdrop-blur safe-t">
-          <div className="flex h-16 items-center gap-2 px-3 md:px-8">
+        <header className="sticky top-0 z-20 print:hidden bg-bg/85 backdrop-blur-xl safe-t">
+          <div className="flex h-16 items-center gap-2 px-3 md:px-10">
             <button className="rounded-md p-2 text-ink-2 hover:bg-mute-soft md:hidden" onClick={() => setDrawer(true)} aria-label="القائمة">
               <Menu className="size-5" strokeWidth={1.75} />
             </button>
             <Link href="/dashboard" className="md:hidden" aria-label="الصفحة الرئيسية"><LogoMark className="size-7" /></Link>
             <button
               onClick={() => setPalette(true)}
-              className="ms-auto flex h-10 min-w-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-ink-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:border-line-strong md:ms-0 md:w-96"
+              className="group ms-auto flex h-10 min-w-0 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-3 shadow-[0_1px_1px_rgba(13,22,38,0.03)] transition-colors hover:border-line-strong md:ms-0 md:w-[26rem]"
             >
               <Search className="size-4" strokeWidth={1.75} />
               <span className="flex-1 text-start">ابحث هنا</span>
+              <kbd className="hidden rounded-md border border-line bg-bg px-1.5 py-px font-sans text-[11px] text-ink-3 md:block" dir="ltr">Ctrl K</kbd>
             </button>
             <div className="hidden flex-1 md:block" />
-            <Link href="/help" className="hidden size-10 items-center justify-center rounded-md text-ink-2 hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
+            <Link href="/help" className="hidden size-10 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
             <TopbarDisplay />
-            <Link href="/alerts" className="relative rounded-md p-2.5 text-ink-2 hover:bg-mute-soft" aria-label="التنبيهات">
+            <Link href="/alerts" className="relative rounded-xl p-2.5 text-ink-2 transition-colors hover:bg-mute-soft" aria-label="التنبيهات">
               <Bell className="size-5" strokeWidth={1.75} />
               {alertCount > 0 && (
-                <span className="absolute -top-0.5 end-0 min-w-4 rounded-full bg-orange px-1 text-center text-[10px] font-semibold leading-4 text-white num">
+                <span className="absolute -top-0.5 end-0 min-w-4 rounded-full bg-orange px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-bg num">
                   {alertCount > 99 ? "99+" : alertCount}
                 </span>
               )}
@@ -182,17 +184,18 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[84rem] px-3 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">{children}</main>
+        <main className="mx-auto w-full max-w-[84rem] px-4 pb-28 pt-5 md:px-10 md:pb-14 md:pt-9">{children}</main>
+       </div>
       </div>
 
       {/* Mobile drawer */}
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="dlg-overlay absolute inset-0 bg-ink/45" data-state="open" onClick={() => setDrawer(false)} />
+          <div className="dlg-overlay absolute inset-0 bg-[#0a1c37]/55 backdrop-blur-[2px]" data-state="open" onClick={() => setDrawer(false)} />
           <div className="drawer-in absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-side safe-t">
             <div className="flex h-16 items-center justify-between px-4">
-              <div onClick={() => setDrawer(false)}><Brand /></div>
-              <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-side-ink hover:bg-side-hover" aria-label="إغلاق">
+              <div onClick={() => setDrawer(false)}><Brand onDark /></div>
+              <button onClick={() => setDrawer(false)} className="rounded-lg p-1.5 text-side-ink hover:bg-side-hover" aria-label="إغلاق">
                 <X className="size-5" strokeWidth={1.75} />
               </button>
             </div>
@@ -202,7 +205,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1" />
                 <form action={signOut}>
-                  <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-side-line px-3 text-sm text-side-ink hover:bg-side-hover" aria-label="تسجيل الخروج">
+                  <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-side-line px-3 text-sm text-side-ink hover:bg-side-hover hover:text-white" aria-label="تسجيل الخروج">
                     <LogOut className="size-4" strokeWidth={1.75} /> خروج
                   </button>
                 </form>
@@ -213,7 +216,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       )}
 
       {/* Mobile bottom nav + FAB */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-surface/95 backdrop-blur md:hidden safe-b">
+      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-surface/90 backdrop-blur-xl md:hidden safe-b">
         <div className="grid grid-cols-4">
           {mobilePrimary.map((n) => {
             const active = isActive(path, n.href);
@@ -235,14 +238,14 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
           <div className="fixed end-4 z-40 flex flex-col items-end gap-2" style={{ bottom: "calc(env(safe-area-inset-bottom) + 72px)" }}>
             {fab &&
               quick.map((q, i) => (
-                <Link key={q.href} href={q.href} className="fab-pop flex h-11 items-center gap-2 rounded-full border border-line bg-surface ps-4 pe-3 text-sm shadow-md" style={{ animationDelay: `${i * 40}ms` }}>
+                <Link key={q.href} href={q.href} className="fab-pop flex h-11 items-center gap-2 rounded-xl border border-line bg-surface ps-4 pe-3 text-sm shadow-[var(--shadow-pop)]" style={{ animationDelay: `${i * 40}ms` }}>
                   {q.label}
                   <q.icon className="size-4 text-navy" strokeWidth={1.75} />
                 </Link>
               ))}
             <button
               onClick={() => setFab((v) => !v)}
-              className="flex size-12 items-center justify-center rounded-full bg-orange text-white shadow-md active:bg-orange-hover"
+              className="flex size-14 items-center justify-center rounded-2xl bg-orange text-white shadow-[0_14px_28px_-10px_rgba(207,72,17,0.7)] active:bg-orange-hover"
               aria-label="إضافة سريعة"
             >
               <Plus className={cn("size-6 transition-transform", fab && "rotate-45")} strokeWidth={2} />

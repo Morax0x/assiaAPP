@@ -12,7 +12,7 @@ function apply(theme: Theme, fs: Fs) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.fs = fs;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", dark ? "#0b1220" : "#204f89");
+  if (meta) meta.setAttribute("content", dark ? "#0a111c" : "#0a1c37");
 }
 
 function read<T extends string>(key: string, fallback: T, allowed: T[]): T {

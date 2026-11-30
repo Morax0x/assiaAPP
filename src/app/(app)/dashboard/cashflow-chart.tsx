@@ -17,8 +17,8 @@ export function CashflowChart({ data }: { data: P[] }) {
             formatter={(v) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2 })}
           />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, direction: "rtl" }} />
-          <Bar dataKey="income" name="الوارد" fill="var(--color-navy)" radius={[3, 3, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="outgoing" name="المنصرف" fill="var(--color-line-strong)" radius={[3, 3, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="income" name="الوارد" fill="var(--color-navy)" radius={[4, 4, 0, 0]} maxBarSize={20} />
+          <Bar dataKey="outgoing" name="المنصرف" fill="#a9c1e3" radius={[4, 4, 0, 0]} maxBarSize={20} />
           <Line dataKey="net" name="صافي الأتعاب" stroke="var(--color-orange)" strokeWidth={2} dot={{ r: 3, fill: "var(--color-orange)", strokeWidth: 0 }} type="monotone" />
         </ComposedChart>
       </ResponsiveContainer>

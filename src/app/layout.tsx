@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Tajawal } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Toaster } from "sonner";
 import { SwRegister } from "@/components/layout/sw-register";
 import { ErrorReporter } from "@/components/layout/error-reporter";
 import "./globals.css";
 
-const plex = Tajawal({
+const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-plex",
   display: "swap",
 });
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#204f89",
+  themeColor: "#0a1c37",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <Toaster position="top-center" dir="rtl" offset="calc(env(safe-area-inset-top, 0px) + 12px)" toastOptions={{ classNames: { toast: "!bg-surface !text-ink !border-line !font-sans !text-[15px]" } }} />
+        <Toaster position="top-center" dir="rtl" offset="calc(env(safe-area-inset-top, 0px) + 12px)" toastOptions={{ classNames: { toast: "!bg-surface !text-ink !border-line !font-sans !text-[15px] !rounded-xl !shadow-[var(--shadow-pop)]" } }} />
         <SwRegister />
         <ErrorReporter />
       </body>

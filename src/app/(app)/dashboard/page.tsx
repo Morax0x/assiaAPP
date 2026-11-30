@@ -76,89 +76,109 @@ export default async function DashboardPage() {
     income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), net: Number(m.office_net),
   }));
 
+  const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Dubai" }).format(new Date())) % 24;
+  const greet = hour < 12 ? "صباح الخير" : hour < 18 ? "مساء الخير" : "مساء النور";
+  const cash = st.cash_balance === null || st.cash_balance === undefined ? null : Number(st.cash_balance);
+  const bank = st.bank_balance === null || st.bank_balance === undefined ? null : Number(st.bank_balance);
+  const liquid = cash !== null && bank !== null ? cash + bank : null;
+  const cashPct = liquid && liquid > 0 ? Math.max(0, Math.min(100, Math.round((cash! / liquid) * 100))) : 50;
+  const tiles = [
+    { href: "/transactions", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة في المجموع`, icon: FileText, hot: false },
+    { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, hot: false },
+    { href: "/documents", label: "المستندات", n: docCount ?? 0, sub: "مستند محفوظ", icon: FolderOpen, hot: false },
+    { href: "/notes", label: "الملاحظات", n: noteCount ?? 0, sub: "ملاحظة مدوّنة", icon: StickyNote, hot: false },
+    { href: "/transactions", label: "معاملات اليوم", n: todayCount ?? 0, sub: "سُجّلت منذ الصباح", icon: FilePlus2, hot: false },
+    { href: "/alerts", label: "التنبيهات", n: Number(st.urgent_docs ?? 0), sub: Number(st.urgent_docs) > 0 ? "تحتاج متابعة الآن" : nextLabel, icon: BellRing, hot: Number(st.urgent_docs) > 0 },
+  ];
+  const actions = [
+    s.perms.has("clients.write") && { href: "/clients/new", label: "عميل جديد", icon: UserPlus },
+    s.perms.has("docs.write") && { href: "/documents/new", label: "رفع مستند", icon: Upload },
+    s.perms.has("treasury.write") && { href: "/treasury?new=expense", label: "تسجيل مصروف", icon: Banknote },
+    s.perms.has("invoices.write") && { href: "/invoices/new", label: "فاتورة", icon: Receipt },
+  ].filter(Boolean) as { href: string; label: string; icon: typeof Upload }[];
+
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-[22px] bg-[#0f2a4d] text-white shadow-[0_24px_48px_-28px_rgba(15,42,77,0.7)]">
-        <svg aria-hidden className="pointer-events-none absolute inset-y-0 start-0 h-full w-[58%] text-white/[0.07]" viewBox="0 0 400 260" preserveAspectRatio="xMinYMid slice" fill="none" stroke="currentColor" strokeWidth="1.2">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <path key={i} d={`M${-20 + i * 52} 280 L${-20 + i * 52} ${220 - i * 16} L${24 + i * 52} ${190 - i * 16} L${24 + i * 52} 280`} />
-          ))}
-          <circle cx="330" cy="40" r="90" /><circle cx="330" cy="40" r="60" /><circle cx="330" cy="40" r="30" />
-        </svg>
-        <div className="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full bg-orange/25 blur-3xl" />
-        <div className="relative grid gap-6 p-5 md:p-8 lg:grid-cols-[1.1fr_1fr] lg:items-end">
-          <div className="min-w-0">
-            <div className="text-sm text-white/65">{new Intl.DateTimeFormat("ar-AE", { dateStyle: "full" }).format(new Date())}</div>
-            <h1 className="mt-2 text-[1.9rem] font-bold leading-tight tracking-tight md:text-[2.5rem]">مرحباً {s.profile.full_name.split(" ")[0]}</h1>
-            <p className="mt-2 max-w-md text-[15px] leading-7 text-white/75">
-              {(todayCount ?? 0) > 0 ? `سُجّلت اليوم ${todayCount} معاملة` : "لم تُسجَّل معاملات اليوم بعد"}
-              {Number(st.urgent_docs) > 0 ? ` · ${st.urgent_docs} تنبيه يحتاج متابعة` : " · لا تنبيهات عاجلة"}
-            </p>
-            {s.perms.has("txn.write") && (
-              <Button asChild variant="accent" size="lg" className="mt-5 max-md:hidden"><Link href="/transactions/new"><FilePlus2 /> معاملة جديدة</Link></Button>
-            )}
-          </div>
-          <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl bg-white/15 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-            {([
-              st.cash_balance !== null && st.cash_balance !== undefined && ["الكاش", money(st.cash_balance), Banknote, "/treasury"],
-              st.bank_balance !== null && st.bank_balance !== undefined && ["البطاقة", money(st.bank_balance), CreditCard, "/treasury"],
-              s.perms.has("receivables.view") && ["متبقٍ على العملاء", money(owedTotal), WalletCards, "/receivables"],
-            ].filter(Boolean) as unknown as [string, string, typeof Banknote, string][]).map(([l, v, Icon, href]) => (
-              <Link key={l} href={href} className="block bg-[#12335d]/90 px-4 py-3.5 transition-colors hover:bg-[#173d6e]">
-                <dt className="flex items-center gap-1.5 text-xs text-white/65"><Icon className="size-3.5" strokeWidth={1.75} />{l}</dt>
-                <dd className="mt-1 whitespace-nowrap text-xl font-semibold num">{v}</dd>
-              </Link>
-            ))}
-          </dl>
+      {/* Masthead */}
+      <header className="mb-9 flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-ink-3">{new Intl.DateTimeFormat("ar-AE", { dateStyle: "full" }).format(new Date())}</div>
+          <h1 className="mt-2 text-[2.15rem] font-bold leading-[1.1] tracking-tight md:text-[3.1rem]">
+            {greet}، <span className="text-navy">{s.profile.full_name.split(" ")[0]}</span>
+          </h1>
+          <p className="mt-3 max-w-lg text-[15px] leading-7 text-ink-3">
+            {(todayCount ?? 0) > 0 ? `سُجّلت اليوم ${todayCount} معاملة` : "لم تُسجَّل معاملات اليوم بعد"}
+            {Number(st.urgent_docs) > 0 ? ` · ${st.urgent_docs} تنبيه يحتاج متابعة` : " · لا تنبيهات عاجلة"}
+          </p>
         </div>
-      </section>
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
+          {actions.map((a) => (
+            <Button key={a.href} asChild variant="outline" size="sm"><Link href={a.href}><a.icon className="text-navy" />{a.label}</Link></Button>
+          ))}
+          {s.perms.has("txn.write") && (
+            <Button asChild variant="accent"><Link href="/transactions/new"><FilePlus2 /> معاملة جديدة</Link></Button>
+          )}
+        </div>
+      </header>
 
-      <nav aria-label="الأقسام" className="mb-6 grid grid-cols-2 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 xl:grid-cols-6">
-        {([
-          { href: "/transactions", label: "المعاملات", n: st.in_progress ?? 0, sub: "قيد الإجراء", icon: FileText, c: "#204f89" },
-          { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, c: "#166534" },
-          { href: "/documents", label: "المستندات", n: docCount ?? 0, sub: "مستند محفوظ", icon: FolderOpen, c: "#b7791f" },
-          s.perms.has("treasury.view") && { href: "/treasury", label: "الصندوق", n: null, sub: "الكاش والبطاقة", icon: Landmark, c: "#f15a27" },
-          { href: "/notes", label: "الملاحظات", n: noteCount ?? 0, sub: "ملاحظة مدوّنة", icon: StickyNote, c: "#7c5cc4" },
-          { href: "/alerts", label: "التنبيهات", n: Number(st.urgent_docs ?? 0), sub: Number(st.urgent_docs) > 0 ? "تحتاج متابعة" : nextLabel, icon: BellRing, c: Number(st.urgent_docs) > 0 ? "#a32a2a" : "#166534" },
-        ].filter(Boolean) as { href: string; label: string; n: number | null; sub: string; icon: typeof Users; c: string }[]).map((t) => (
-          <Link
-            key={t.href} href={t.href} style={{ "--c": t.c } as React.CSSProperties}
-            className="group relative overflow-hidden rounded-card border border-line bg-surface p-4 pt-5 shadow-[0_1px_3px_rgba(18,26,43,0.04)] transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-16px_rgba(18,26,43,0.3)]"
-          >
-            <span className="absolute inset-x-0 top-0 h-1 bg-[var(--c)] opacity-80" />
-            <div className="flex items-start justify-between">
-              <t.icon className="size-6 text-[var(--c)]" strokeWidth={1.6} />
-              <ArrowLeft className="size-4 text-ink-3 opacity-0 transition-all group-hover:-translate-x-1 group-hover:opacity-100" />
+      {/* Bento */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="hero flex flex-col rounded-[22px] p-6 md:p-8 lg:col-span-5">
+          <div className="flex items-center justify-between text-sm text-white/65">
+            <span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
+            {canTreasury && <Link href="/treasury" className="inline-flex items-center gap-1 text-white/65 transition-colors hover:text-white">الصندوق <ArrowLeft className="size-3.5" /></Link>}
+          </div>
+          <div className="mt-5 whitespace-nowrap text-[2.1rem] font-semibold leading-none tracking-tight num sm:text-[2.5rem] md:text-[3.1rem]">{money(liquid ?? owedTotal)}</div>
+
+          {liquid !== null && (
+            <div className="mt-8">
+              <div className="flex h-2 overflow-hidden rounded-full bg-white/10">
+                <span className="h-full bg-orange" style={{ width: `${cashPct}%` }} />
+                <span className="h-full bg-[#6ea2e6]" style={{ width: `${100 - cashPct}%` }} />
+              </div>
+              <dl className="mt-5 grid grid-cols-2 gap-4">
+                <div>
+                  <dt className="flex items-center gap-2 text-xs text-white/60"><span className="size-2 rounded-full bg-orange" />الكاش</dt>
+                  <dd className="mt-1.5 text-lg font-semibold num">{money(cash!)}</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-2 text-xs text-white/60"><span className="size-2 rounded-full bg-[#6ea2e6]" />البطاقة</dt>
+                  <dd className="mt-1.5 text-lg font-semibold num">{money(bank!)}</dd>
+                </div>
+              </dl>
             </div>
-            <div className="mt-3 text-[2rem] font-bold leading-none tracking-tight num">{t.n === null ? "—" : t.n}</div>
-            <div className="mt-2 text-[15px] font-semibold">{t.label}</div>
-            <div className="text-xs text-ink-3">{t.sub}</div>
-          </Link>
-        ))}
-      </nav>
+          )}
 
-      <nav aria-label="إجراءات سريعة" className="mb-6 hidden flex-wrap gap-2 md:flex">
-        {([
-          s.perms.has("clients.write") && { href: "/clients/new", label: "عميل جديد", icon: UserPlus },
-          s.perms.has("docs.write") && { href: "/documents/new", label: "رفع مستند", icon: Upload },
-          s.perms.has("treasury.write") && { href: "/treasury?new=expense", label: "تسجيل مصروف", icon: Banknote },
-          s.perms.has("invoices.write") && { href: "/invoices/new", label: "فاتورة جديدة", icon: Receipt },
-          { href: "/search", label: "بحث بالصوت", icon: ScanSearch },
-        ].filter(Boolean) as { href: string; label: string; icon: typeof Upload }[]).map((a) => (
-          <Link
-            key={a.href} href={a.href}
-            className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink-2 transition-colors hover:border-navy/50 hover:text-navy"
-          >
-            <a.icon className="size-4 text-navy" strokeWidth={1.75} />
-            {a.label}
-          </Link>
-        ))}
-      </nav>
+          {s.perms.has("receivables.view") && liquid !== null && (
+            <Link href="/receivables" className="mt-auto flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3.5 transition-colors hover:bg-white/[0.1] max-lg:mt-8 lg:mt-8">
+              <span className="flex items-center gap-2 text-sm text-white/70"><WalletCards className="size-4 text-orange" strokeWidth={1.75} />متبقٍ على العملاء</span>
+              <span className="font-semibold num">{money(owedTotal)}</span>
+            </Link>
+          )}
+        </section>
+
+        <nav aria-label="الأقسام" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-7 lg:grid-rows-2">
+          {tiles.map((t) => (
+            <Link
+              key={t.label} href={t.href}
+              className={`group flex flex-col justify-between rounded-[18px] border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgba(13,22,38,0.4)] ${t.hot ? "border-orange/30 bg-orange-soft" : "border-line bg-surface hover:border-ink/20"}`}
+            >
+              <div className={`flex items-center justify-between ${t.hot ? "text-orange-hover" : "text-ink-3"}`}>
+                <span className="text-[13px] font-medium">{t.label}</span>
+                <t.icon className="size-[18px]" strokeWidth={1.6} />
+              </div>
+              <div className="mt-7">
+                <div className={`text-[2.6rem] font-semibold leading-none tracking-tight num ${t.hot ? "text-orange-hover" : "text-ink"}`}>{t.n}</div>
+                <div className={`mt-2.5 truncate text-xs ${t.hot ? "text-orange-hover/80" : "text-ink-3"}`}>{t.sub}</div>
+              </div>
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       {showStart && (
-        <Card className="mb-5 border-navy/40 bg-navy-soft/60">
-          <div className="p-4">
+        <Card className="mb-6 border-navy/25 bg-navy-soft/60">
+          <div className="p-5">
             <h2 className="text-base font-bold text-navy">ابدأ من هنا</h2>
             <p className="mt-1 text-sm text-ink-2">أربع خطوات بسيطة وتصبح جاهزاً للعمل.</p>
             <ol className="mt-3 space-y-2">
@@ -178,60 +198,48 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      <Card className="mb-5">
-        <CardHeader title="تحتاج انتباهك اليوم" />
-        {todo.length === 0 ? (
-          <div className="flex items-center gap-3 px-4 py-4 text-[15px] text-ok"><CircleCheck className="size-6 shrink-0" strokeWidth={1.75} /> كل شيء على ما يرام، لا يوجد شيء عاجل اليوم.</div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {todo.map((x) => (
-              <li key={x.href}>
-                <Link href={x.href} className="flex min-h-14 items-center gap-3 px-4 py-3 text-[15px] hover:bg-bg">
-                  <Circle className={`size-3 shrink-0 fill-current ${x.tone === "bad" ? "text-bad" : x.tone === "warn" ? "text-warn" : "text-navy"}`} />
-                  <span className="flex-1 font-medium">{x.text}</span>
-                  <span className="flex items-center gap-1 text-sm font-medium text-navy">افتح <ChevronLeft className="size-4" /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {canReports && (
+          <Card className="lg:col-span-8">
+            <CardHeader title="الوارد والمنصرف وصافي الأتعاب" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
+            <div className="px-3 pb-4 pt-1 md:px-5">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات بعد" />}</div>
+          </Card>
         )}
-      </Card>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader title="مستندات تقترب من الانتهاء" action={<Button asChild variant="ghost" size="sm"><Link href="/alerts">عرض الكل <ArrowLeft /></Link></Button>} />
-          {!alerts?.length ? (
-            <Empty icon={<CircleCheck />} title="لا توجد تنبيهات حالياً" hint="كل المستندات سارية" />
+        <Card className={canReports ? "lg:col-span-4" : "lg:col-span-12"}>
+          <CardHeader title="تحتاج انتباهك اليوم" />
+          {todo.length === 0 ? (
+            <div className="flex items-start gap-3 px-6 pb-6 pt-2 text-[15px] text-ok"><CircleCheck className="mt-0.5 size-6 shrink-0" strokeWidth={1.75} /> كل شيء على ما يرام، لا يوجد شيء عاجل اليوم.</div>
           ) : (
-            <ul className="divide-y divide-line">
-              {alerts.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{a.client_name}</div>
-                    <div className="truncate text-xs text-ink-3">{a.type_name} · <span className="num">{fmtDate(a.expiry_date)}</span></div>
-                  </div>
-                  <Badge tone={STATUS_TONE[a.bucket]}>{BUCKET_LABEL[a.bucket]} · {daysLabel(a.days_left)}</Badge>
-                  <Button asChild size="sm" variant="outline"><Link href="/alerts">إجراء</Link></Button>
+            <ul className="space-y-1 px-3 pb-4">
+              {todo.map((x) => (
+                <li key={x.href + x.text}>
+                  <Link href={x.href} className="flex items-start gap-3 rounded-xl px-3 py-3 text-[14.5px] leading-6 transition-colors hover:bg-bg">
+                    <Circle className={`mt-2 size-2.5 shrink-0 fill-current ${x.tone === "bad" ? "text-bad" : x.tone === "warn" ? "text-warn" : "text-navy"}`} />
+                    <span className="flex-1 font-medium">{x.text}</span>
+                    <ChevronLeft className="mt-1 size-4 shrink-0 text-ink-3" />
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader title="آخر المعاملات" action={<Button asChild variant="ghost" size="sm"><Link href="/transactions">الكل <ArrowLeft /></Link></Button>} />
+        <Card className="lg:col-span-7">
+          <CardHeader title="آخر المعاملات" action={<Button asChild variant="ghost" size="sm"><Link href="/transactions">عرض الكل <ArrowLeft /></Link></Button>} />
           {!recentTxn?.length ? <Empty title="لا توجد معاملات" /> : (
-            <ul className="divide-y divide-line">
+            <ul className="px-3 pb-3">
               {recentTxn.map((t) => (
                 <li key={t.id}>
-                  <Link href={`/transactions/${t.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-bg">
+                  <Link href={`/transactions/${t.id}`} className="flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy-soft text-navy"><FileText className="size-[18px]" strokeWidth={1.7} /></span>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{t.title}</div>
+                      <div className="truncate text-[14.5px] font-semibold">{t.title}</div>
                       <div className="truncate text-xs text-ink-3">{t.client_name} · <span className="num">{t.ref_no}</span></div>
                     </div>
                     <div className="text-end">
-                      <div className="text-sm font-medium num">{money(t.total)}</div>
-                      <Badge tone={STATUS_TONE[t.status]} className="mt-0.5">{TXN_STATUS_LABEL[t.status]}</Badge>
+                      <div className="text-sm font-semibold num">{money(t.total)}</div>
+                      <Badge tone={STATUS_TONE[t.status]} className="mt-1">{TXN_STATUS_LABEL[t.status]}</Badge>
                     </div>
                   </Link>
                 </li>
@@ -240,17 +248,38 @@ export default async function DashboardPage() {
           )}
         </Card>
 
+        <Card className="lg:col-span-5">
+          <CardHeader title="مستندات تقترب من الانتهاء" action={<Button asChild variant="ghost" size="sm"><Link href="/alerts">عرض الكل <ArrowLeft /></Link></Button>} />
+          {!alerts?.length ? (
+            <Empty icon={<CircleCheck />} title="لا توجد تنبيهات حالياً" hint="كل المستندات سارية" />
+          ) : (
+            <ul className="px-3 pb-3">
+              {alerts.map((a) => (
+                <li key={a.id}>
+                  <Link href="/alerts" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[14.5px] font-semibold">{a.client_name}</div>
+                      <div className="truncate text-xs text-ink-3">{a.type_name} · <span className="num">{fmtDate(a.expiry_date)}</span></div>
+                    </div>
+                    <Badge tone={STATUS_TONE[a.bucket]}>{BUCKET_LABEL[a.bucket]} · {daysLabel(a.days_left)}</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
         {(attention?.length ?? 0) > 0 && (
-          <Card className="lg:col-span-5">
-            <CardHeader title="معاملات تحتاج متابعة (متأخرة أو يحين موعدها خلال 3 أيام)" />
-            <ul className="divide-y divide-line">
+          <Card className="lg:col-span-12">
+            <CardHeader title="معاملات تحتاج متابعة" action={<span className="text-xs text-ink-3">متأخرة أو يحين موعدها خلال 3 أيام</span>} />
+            <ul className="px-3 pb-3">
               {attention!.map((t) => {
                 const late = t.due_date < new Date().toISOString().slice(0, 10);
                 return (
                   <li key={t.id}>
-                    <Link href={`/transactions/${t.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-bg">
+                    <Link href={`/transactions/${t.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{t.title}</div>
+                        <div className="truncate text-[14.5px] font-semibold">{t.title}</div>
                         <div className="truncate text-xs text-ink-3">{t.client_name} · <span className="num">{t.ref_no}</span></div>
                       </div>
                       <Badge tone={late ? "bad" : "warn"}>{late ? "متأخرة" : "قريبة"} · <span className="num">{fmtDate(t.due_date)}</span></Badge>
@@ -263,25 +292,21 @@ export default async function DashboardPage() {
           </Card>
         )}
 
-        {canReports && (
-          <Card className="lg:col-span-3">
-            <CardHeader title="الوارد والمنصرف وصافي الأتعاب — آخر 6 أشهر" />
-            <div className="p-4">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات بعد" />}</div>
-          </Card>
-        )}
-
         {canTreasury && (
-          <Card className={canReports ? "lg:col-span-2" : "lg:col-span-5"}>
-            <CardHeader title="آخر حركات الخزينة" action={<Button asChild variant="ghost" size="sm"><Link href="/treasury">الكل <ArrowLeft /></Link></Button>} />
+          <Card className="lg:col-span-12">
+            <CardHeader title="آخر حركات الخزينة" action={<Button asChild variant="ghost" size="sm"><Link href="/treasury">عرض الكل <ArrowLeft /></Link></Button>} />
             {!ledger.data?.length ? <Empty title="لا توجد حركات" /> : (
-              <ul className="divide-y divide-line">
+              <ul className="px-3 pb-3">
                 {(ledger.data as unknown as { id: string; direction: string; kind: string; amount: number; occurred_at: string; accounts: { name: string } | null; expense_categories: { name: string } | null }[]).map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{l.kind === "expense" ? l.expense_categories?.name ?? "مصروف" : LEDGER_KIND_LABEL[l.kind]}</div>
+                  <li key={l.id} className="flex items-center gap-4 rounded-xl px-3 py-3 text-sm transition-colors hover:bg-bg">
+                    <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${l.kind === "transfer" ? "bg-mute-soft text-ink-2" : l.direction === "in" ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}>
+                      <Banknote className="size-[18px]" strokeWidth={1.7} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[14.5px] font-semibold">{l.kind === "expense" ? l.expense_categories?.name ?? "مصروف" : LEDGER_KIND_LABEL[l.kind]}</div>
                       <div className="truncate text-xs text-ink-3">{l.accounts?.name} · <span className="num">{fmtDateTime(l.occurred_at)}</span></div>
                     </div>
-                    <span className={`font-semibold num ${l.kind === "transfer" ? "" : l.direction === "in" ? "text-ok" : "text-bad"}`}>{l.direction === "in" ? "+" : "−"}{money(l.amount)}</span>
+                    <span className={`text-[15px] font-semibold num ${l.kind === "transfer" ? "" : l.direction === "in" ? "text-ok" : "text-bad"}`}>{l.direction === "in" ? "+" : "−"}{money(l.amount)}</span>
                   </li>
                 ))}
               </ul>

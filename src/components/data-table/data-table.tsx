@@ -29,7 +29,7 @@ export function DataTable<T>({
   const rows = table.getRowModel().rows;
 
   if (!data.length) {
-    return <div className="rounded-card border border-line bg-surface"><Empty title={emptyTitle} hint={emptyHint} /></div>;
+    return <div className="rounded-card border border-line bg-surface shadow-[var(--shadow-card)]"><Empty title={emptyTitle} hint={emptyHint} /></div>;
   }
 
   return (
@@ -48,16 +48,16 @@ export function DataTable<T>({
       </div>
 
       {/* Desktop: table */}
-      <div className="hidden overflow-hidden rounded-card border border-line bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-card)] md:block">
         <table className="w-full text-sm">
-          <thead className="border-b border-line bg-bg text-xs text-ink-3">
+          <thead className="border-b border-line bg-transparent text-xs text-ink-3">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => {
                   const sortable = h.column.getCanSort();
                   const dir = h.column.getIsSorted();
                   return (
-                    <th key={h.id} className="px-4 py-2.5 text-start font-medium">
+                    <th key={h.id} className="px-5 py-4 text-start font-semibold">
                       {h.isPlaceholder ? null : sortable ? (
                         <button className="inline-flex items-center gap-1 hover:text-ink" onClick={h.column.getToggleSortingHandler()}>
                           {flexRender(h.column.columnDef.header, h.getContext())}
@@ -78,7 +78,7 @@ export function DataTable<T>({
               return (
                 <tr key={r.id} className={href ? "group relative hover:bg-bg" : ""}>
                   {r.getVisibleCells().map((c, i) => (
-                    <td key={c.id} className="px-4 py-3 align-middle">
+                    <td key={c.id} className="px-5 py-3.5 align-middle">
                       {i === 0 && href ? (
                         <Link href={href} className="after:absolute after:inset-0 hover:text-navy">{flexRender(c.column.columnDef.cell, c.getContext())}</Link>
                       ) : (

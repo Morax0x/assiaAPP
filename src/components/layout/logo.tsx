@@ -9,10 +9,10 @@ export function LogoMark({ className }: { className?: string }) {
 export function Brand({ compact, onDark }: { compact?: boolean; onDark?: boolean }) {
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية">
-      {onDark ? <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white"><LogoMark className="size-7" /></span> : <LogoMark />}
+      {onDark ? <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_6px_14px_-6px_rgba(0,0,0,0.5)]"><LogoMark className="!size-7 !bg-transparent !p-0" /></span> : <LogoMark />}
       {!compact && (
         <div className="leading-tight">
-          <div className={cn("text-[15px] font-semibold", onDark ? "text-white" : "text-ink")}>آسيا</div>
+          <div className={cn("text-base font-bold tracking-tight", onDark ? "text-white" : "text-ink")}>آسيا</div>
           <div className={cn("text-[11px]", onDark ? "text-side-mute" : "text-ink-3")}>لخدمات رجال الأعمال</div>
         </div>
       )}
