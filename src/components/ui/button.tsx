@@ -4,13 +4,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-ctl text-[15px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-ctl text-[15px] font-medium transition-[background-color,border-color,box-shadow,transform] active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-navy text-white hover:bg-navy-hover",
-        accent: "bg-orange text-white hover:bg-orange-hover",
-        outline: "border border-line-strong bg-surface text-ink hover:bg-bg",
+        primary: "bg-navy text-white shadow-[0_1px_2px_rgba(16,40,80,0.25),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-navy-hover",
+        accent: "bg-orange text-white shadow-[0_1px_2px_rgba(180,60,20,0.3),inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-orange-hover",
+        outline: "border border-line-strong bg-surface text-ink shadow-[0_1px_1px_rgba(16,24,40,0.04)] hover:bg-bg",
         ghost: "text-ink-2 hover:bg-mute-soft hover:text-ink",
         danger: "border border-line-strong bg-surface text-bad hover:bg-bad-soft",
       },

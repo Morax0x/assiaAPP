@@ -151,5 +151,11 @@ option { background: var(--color-surface); color: var(--color-ink); }
 .sheet b { font-weight: 400; }
 
 /* tables: quieter header, clearer row separation */
-table thead th { letter-spacing: 0; }
+table thead th { letter-spacing: 0; font-size: 0.75rem; font-weight: 600; color: var(--color-ink-3); }
+table tbody tr:hover { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+main > * { animation: rise 260ms ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; border: 2px solid var(--color-bg); }
+::-webkit-scrollbar-track { background: transparent; }
 table tbody tr { transition: background-color 120ms; }

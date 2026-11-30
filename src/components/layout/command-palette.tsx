@@ -3,30 +3,31 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import * as D from "@radix-ui/react-dialog";
-import { FileText, FolderOpen, Search, Users } from "lucide-react";
+import { FileText, Folder, FolderOpen, Search, Users } from "lucide-react";
 import { searchAll, type SearchHit } from "@/modules/search/actions";
 
-const ICON = { client: Users, transaction: FileText, document: FolderOpen } as const;
-const GROUP = { client: "العملاء", transaction: "المعاملات", document: "المستندات" } as const;
+const ICON = { client: Users, transaction: FileText, folder: Folder, document: FolderOpen } as const;
+const GROUP = { client: "العملاء", transaction: "المعاملات", folder: "المجلدات", document: "الملفات" } as const;
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const router = useRouter();
   const [q, setQ] = React.useState("");
   const [hits, setHits] = React.useState<SearchHit[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [wide, setWide] = React.useState(false);
 
   React.useEffect(() => {
     const t = setTimeout(async () => {
       if (q.trim().length < 2) { setHits([]); return; }
       setLoading(true);
-      try { setHits(await searchAll(q)); } finally { setLoading(false); }
+      try { setHits(await searchAll(q, wide)); } finally { setLoading(false); }
     }, 200);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, wide]);
 
-  React.useEffect(() => { if (!open) { setQ(""); setHits([]); } }, [open]);
+  React.useEffect(() => { if (!open) { setQ(""); setHits([]); setWide(false); } }, [open]);
 
-  const groups = (["client", "transaction", "document"] as const).map((g) => ({ g, items: hits.filter((h) => h.type === g) })).filter((x) => x.items.length);
+  const groups = (["client", "folder", "transaction", "document"] as const).map((g) => ({ g, items: hits.filter((h) => h.type === g) })).filter((x) => x.items.length);
 
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -41,9 +42,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <Command.Input
                 value={q}
                 onValueChange={setQ}
-                placeholder="ابحث باسم عميل، رقم معاملة، أو اسم مستند..."
+                placeholder="ابحث باسم عميل أو مجلد أو رقم معاملة..."
                 className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-ink-3"
               />
+              <button
+                type="button" onClick={() => setWide((v) => !v)} aria-pressed={wide}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${wide ? "border-navy bg-navy text-white" : "border-line text-ink-2 hover:border-navy/50"}`}
+              >بحث موسع</button>
             </div>
             <Command.List className="max-h-[50dvh] overflow-y-auto p-1.5">
               {q.trim().length >= 2 && !loading && hits.length === 0 && (

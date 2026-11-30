@@ -65,9 +65,9 @@ function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel }:
 }
 
 export function DocumentsLibrary({
-  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets,
-}: { docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
-  const [q, setQ] = React.useState("");
+  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ,
+}: { initialQ?: string; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
+  const [q, setQ] = React.useState(initialQ ?? "");
   const [type, setType] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [tag, setTag] = React.useState("");

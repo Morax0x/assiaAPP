@@ -102,12 +102,12 @@ export function TopbarDisplay() {
 }
 
 /** One menu entry that opens the appearance choices (theme + text size) in a dialog. */
-export function DisplayMenuButton({ className }: { className?: string }) {
+export function DisplayMenuButton({ className, iconOnly }: { className?: string; iconOnly?: boolean }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" className={cn("flex h-10 w-full items-center gap-2 rounded-ctl px-3 text-sm text-ink-2 hover:bg-mute-soft", className)}>
-          <Palette className="size-4" strokeWidth={1.75} /> المظهر وحجم الخط
+        <button type="button" title="المظهر وحجم الخط" className={cn("flex h-10 w-full items-center gap-2 rounded-ctl px-3 text-sm text-ink-2 hover:bg-mute-soft", className)}>
+          <Palette className="size-4" strokeWidth={1.75} /> {!iconOnly && "المظهر وحجم الخط"}
         </button>
       </DialogTrigger>
       <DialogContent title="المظهر وحجم الخط" description="يُحفظ اختيارك على هذا الجهاز.">

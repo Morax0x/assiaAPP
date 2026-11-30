@@ -238,16 +238,19 @@ export default async function DashboardPage() {
 
 function Stat({ icon: Icon, label, value, sub, href, tone }: { icon: typeof Banknote; label: string; value: string | null; sub?: string; href?: string; tone?: "warn" }) {
   const body = (
-    <div className="h-full px-5 py-4 transition-colors hover:bg-bg/70">
-      <div className="flex items-center gap-2 text-[13px] text-ink-2">
-        <Icon className={`size-4 ${tone === "warn" ? "text-orange" : "text-ink-3"}`} strokeWidth={1.75} />{label}
+    <div className="flex h-full items-start gap-3.5 px-5 py-5 transition-colors hover:bg-bg/70">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${tone === "warn" ? "bg-orange-soft text-orange" : "bg-navy-soft text-navy"}`}>
+        <Icon className="size-5" strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0">
+        <div className="text-[13px] text-ink-3">{label}</div>
+        {value === null ? (
+          <div className="mt-1 text-sm text-ink-3">غير متاح لحسابك</div>
+        ) : (
+          <div className="mt-0.5 whitespace-nowrap text-[1.35rem] font-semibold tracking-tight md:text-[1.55rem]"><span className="num">{value}</span></div>
+        )}
+        {sub && <div className="mt-0.5 text-xs text-ink-3">{sub}</div>}
       </div>
-      {value === null ? (
-        <div className="mt-2 text-sm text-ink-3">غير متاح لحسابك</div>
-      ) : (
-        <div className="mt-1.5 whitespace-nowrap text-[1.45rem] font-semibold tracking-tight md:text-[1.7rem]"><span className="num">{value}</span></div>
-      )}
-      <div className="mt-0.5 min-h-4 text-xs text-ink-3">{sub}</div>
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;

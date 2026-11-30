@@ -78,15 +78,15 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border border-line bg-surface p-1">
         {PRESETS.map(([k, label]) => (
-          <button key={k} type="button" onClick={() => pick(k)} className={cn("h-10 shrink-0 rounded-ctl border px-4 text-[15px] font-medium", preset === k && !(k === "" && (from || to)) ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink-2 hover:bg-bg")}>{label}</button>
+          <button key={k} type="button" onClick={() => pick(k)} className={cn("h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors", preset === k && !(k === "" && (from || to)) ? "bg-navy text-white shadow-sm" : "text-ink-2 hover:bg-bg")}>{label}</button>
         ))}
       </div>
 
       <FilterPanel active={active} onClear={clear}>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative sm:col-span-2 lg:col-span-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="relative sm:col-span-2 lg:col-span-2">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
             <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="بحث: رقم، عميل، نوع المعاملة" className="ps-9" />
           </div>
@@ -106,7 +106,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
             <option value="">كل الموظفين</option>
             {staff.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
-          <Select value={client} onChange={(e) => { setClient(e.target.value); setPage(0); }} aria-label="العميل" className="sm:col-span-2">
+          <Select value={client} onChange={(e) => { setClient(e.target.value); setPage(0); }} aria-label="العميل" className="sm:col-span-2 lg:col-span-2">
             <option value="">كل العملاء</option>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
@@ -115,9 +115,9 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
         </div>
       </FilterPanel>
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-        {([["عدد المعاملات", String(data.length), "text-navy bg-navy-soft"], ["الإجمالي", money(sums.total), "text-ink bg-mute-soft"], ...(canFees ? [["الرسوم الحكومية", money(sums.govt), "text-ink bg-mute-soft"], ["رسوم المكتب", money(sums.office), "text-ok bg-ok-soft"]] : []), ["المتبقي", money(sums.remaining), sums.remaining > 0 ? "text-bad bg-bad-soft" : "text-ink-3 bg-mute-soft"]] as unknown as readonly (readonly [string, string, string])[]).map(([l, v, c]) => (
-          <div key={l} className={cn("rounded-card px-3 py-2", c)}><div className="text-xs opacity-80">{l}</div><div className="text-[17px] font-bold num">{v}</div></div>
+      <div className="grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface lg:flex [&>*]:flex-1 [&>*]:border-line max-lg:[&>*:nth-child(n+3)]:border-t max-lg:[&>*:nth-child(even)]:border-s lg:[&>*+*]:border-s">
+        {([["عدد المعاملات", String(data.length), "text-ink"], ["الإجمالي", money(sums.total), "text-ink"], ...(canFees ? [["الرسوم الحكومية", money(sums.govt), "text-ink"], ["رسوم المكتب", money(sums.office), "text-ok"]] : []), ["المتبقي", money(sums.remaining), sums.remaining > 0 ? "text-bad" : "text-ink-3"]] as unknown as readonly (readonly [string, string, string])[]).map(([l, v, c]) => (
+          <div key={l} className="px-4 py-3"><div className="text-xs text-ink-3">{l}</div><div className={cn("mt-0.5 text-lg font-semibold num", c)}>{v}</div></div>
         ))}
       </div>
 
@@ -149,7 +149,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
           {/* computer: full table, in the order of the office's own sheet */}
           <Card className="hidden overflow-x-auto lg:block">
             <table className="w-full min-w-[1100px] text-sm">
-              <thead className="border-b border-line bg-bg">
+              <thead className="border-b border-line bg-bg/70">
                 <tr>
                   {th("التاريخ", "created_at")}{th("اسم الزبون", "client_name")}{th("نوع المعاملة")}{th("حالة المعاملة")}
                   {canFees && th("رسوم المكتب")}{canFees && th("الرسوم")}{th("المجموع", "total")}{th("حالة الدفع")}{th("طريقة الدفع")}{th("تاريخ التحويل")}{th("المتبقي", "remaining")}{th("الموظف")}

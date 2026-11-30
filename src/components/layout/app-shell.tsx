@@ -55,6 +55,7 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                   </Link>
                 );
               })}
+              {g.key === "tools" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
             </div>
           </div>
         );
@@ -109,7 +110,20 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         </div>
         <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
         <div className="border-t border-side-line p-2.5">
-          {!collapsed && <DisplayMenuButton className="mb-1 h-9 text-xs text-side-mute hover:bg-side-hover hover:text-white" />}
+          <div className={cn("mb-1.5 flex items-center gap-2.5 rounded-ctl bg-white/5 p-2", collapsed && "justify-center bg-transparent p-0")}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-orange text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
+            {!collapsed && (
+              <>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <div className="truncate text-[13px] font-semibold text-white">{user.name}</div>
+                  <div className="truncate text-[11px] text-side-mute">{user.role}</div>
+                </div>
+                <form action={signOut}>
+                  <button className="rounded-md p-2 text-side-mute hover:bg-side-hover hover:text-white" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
+                </form>
+              </>
+            )}
+          </div>
           <button
             onClick={toggle}
             className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-white"
@@ -134,7 +148,6 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             >
               <Search className="size-4" strokeWidth={1.75} />
               <span className="flex-1 text-start">ابحث هنا</span>
-              <kbd className="hidden rounded border border-line bg-surface px-1.5 text-[11px] md:block num">Ctrl K</kbd>
             </button>
             <div className="hidden flex-1 md:block" />
             <Link href="/help" className="hidden size-10 items-center justify-center rounded-md text-ink-2 hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
@@ -147,17 +160,6 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
                 </span>
               )}
             </Link>
-            <div className="hidden items-center gap-3 border-s border-line ps-3 md:flex">
-              <div className="text-end leading-tight">
-                <div className="text-sm font-medium">{user.name}</div>
-                <div className="text-[11px] text-ink-3">{user.role}</div>
-              </div>
-              <form action={signOut}>
-                <button className="rounded-md p-2 text-ink-3 hover:bg-mute-soft hover:text-ink" aria-label="تسجيل الخروج" title="تسجيل الخروج">
-                  <LogOut className="size-[18px]" strokeWidth={1.75} />
-                </button>
-              </form>
-            </div>
           </div>
         </header>
 
@@ -177,7 +179,6 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             </div>
             <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} alertCount={alertCount} /></nav>
             <div className="shrink-0 border-t border-side-line p-3 safe-b">
-              <DisplayMenuButton className="mb-2 border border-side-line text-side-ink hover:bg-side-hover" />
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 leading-tight">
                   <div className="truncate text-sm font-medium text-white">{user.name}</div>
