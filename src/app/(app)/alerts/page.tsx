@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/auth";
+import { ownerName } from "@/lib/owner";
 import { AlertsBoard, type AlertRow } from "./alerts-board";
 import { RemindersPanel, type ReminderRow } from "./reminders-panel";
 import { NoteReminders, type NoteReminder } from "@/components/notes/note-reminders";
@@ -19,13 +20,8 @@ export default async function AlertsPage() {
   ]);
   const noteReminders = ((noteRows ?? []) as (NoteReminder & { visibility: string; assigned_to: string | null; created_by: string | null })[])
     .filter((n) => n.visibility === "public" || n.created_by === s.userId || n.assigned_to === s.userId);
-  // Whose document it is: the innermost folder's name if it sits in a sub-folder, else the client (employee) itself.
   const folderOf = new Map((folders ?? []).map((f) => [f.id as string, (f.folder as string | null) ?? ""]));
-  const rows = (baseRows ?? []).map((r) => {
-    const segs = (folderOf.get(r.id as string) ?? "").split("/").map((x) => x.trim()).filter(Boolean);
-    const owner = segs.length ? segs[segs.length - 1] : (r.client_name as string);
-    return { ...r, owner_name: owner, owner_hint: "" };
-  });
+  const rows = (baseRows ?? []).map((r) => ({ ...r, owner_name: ownerName(folderOf.get(r.id as string), r.client_name as string), owner_hint: "" }));
   return (
     <>
       <PageHeader title="التنبيهات والتذكيرات" description="أضف تذكيراتك الخاصة بأي تاريخ، وتابع المستندات التي انتهت أو ستنتهي قريباً. بعد التجديد اضغط «رفع النسخة المجددة» وسيُغلق التنبيه تلقائياً." />

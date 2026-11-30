@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/auth";
 import { BUCKET_LABEL, LEDGER_KIND_LABEL, TXN_STATUS_LABEL } from "@/lib/permissions";
 import { daysLabel, fmtDate, fmtDateTime, money } from "@/lib/utils";
+import { ownerName } from "@/lib/owner";
 import { CashflowChart } from "./cashflow-chart";
 
 export const metadata = { title: "لوحة التحكم" };
@@ -32,6 +33,9 @@ export default async function DashboardPage() {
       .in("status", ["new", "in_progress", "awaiting_docs"]).not("due_date", "is", null).lte("due_date", soon).order("due_date").limit(5),
   ]);
   const st = (stats ?? {}) as Stats;
+  // the right owner name for each expiring document (its sub-folder if any), same as the alerts page
+  const { data: alertDocs } = alerts?.length ? await supabase.from("documents").select("id,folder").in("id", alerts.map((a) => a.id)) : { data: [] as { id: string; folder: string | null }[] };
+  const folderOf = new Map((alertDocs ?? []).map((d) => [d.id as string, (d.folder as string | null) ?? ""]));
   const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null),
@@ -258,7 +262,7 @@ export default async function DashboardPage() {
                 <li key={a.id}>
                   <Link href="/alerts" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14.5px] font-semibold">{a.client_name}</div>
+                      <div className="truncate text-[14.5px] font-semibold">{ownerName(folderOf.get(a.id), a.client_name)}</div>
                       <div className="truncate text-xs text-ink-3">{a.type_name} · <span className="num">{fmtDate(a.expiry_date)}</span></div>
                     </div>
                     <Badge tone={STATUS_TONE[a.bucket]}>{BUCKET_LABEL[a.bucket]} · {daysLabel(a.days_left)}</Badge>

@@ -6,6 +6,7 @@ import {
 } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/utils";
 import { arPattern } from "@/lib/ar-search";
+import { ownerName } from "@/lib/owner";
 
 export type Tone = "ok" | "warn" | "bad" | "mute" | "navy" | "orange";
 export type SmartItem = { id: string; title: string; sub?: string; meta?: string; badge?: { label: string; tone: Tone }; href: string };
@@ -217,20 +218,22 @@ export async function smartSearch(raw: string): Promise<SmartResult> {
       else dq = dq.lte("days_left", 30);
     } else if (range && forward) dq = dq.gte("expiry_date", range.from).lte("expiry_date", range.to);
     const { data, count } = await dq;
+    const { data: docFolders } = data?.length ? await supabase.from("documents").select("id,folder").in("id", data.map((d) => d.id)) : { data: [] as { id: string; folder: string | null }[] };
+    const folderOf = new Map((docFolders ?? []).map((f) => [f.id as string, (f.folder as string | null) ?? ""]));
     let items: SmartItem[] = (data ?? []).map((d) => ({
-      id: d.id, title: d.title, sub: `${d.client_name} · ${d.type_name}`, meta: d.expiry_date ? `ينتهي ${fmtDate(d.expiry_date)}` : undefined,
+      id: d.id, title: d.title, sub: `${ownerName(folderOf.get(d.id), d.client_name)} · ${d.type_name}`, meta: d.expiry_date ? `ينتهي ${fmtDate(d.expiry_date)}` : undefined,
       badge: { label: BUCKET_LABEL[d.bucket], tone: (d.bucket === "expired" ? "bad" : d.bucket === "critical" ? "warn" : d.bucket === "upcoming" ? "navy" : "ok") as Tone },
       href: d.bucket === "valid" || d.bucket === "upcoming" ? `/clients/${d.client_id}` : "/alerts",
     }));
     // documents without an expiry date are searchable too (plain files)
     if (!expireIntent && !range) {
-      let pq = supabase.from("documents").select("id,client_id,title,mime_type,document_types(name),clients(name)").is("deleted_at", null).eq("is_current", true).is("expiry_date", null).limit(15);
+      let pq = supabase.from("documents").select("id,client_id,title,folder,mime_type,document_types(name),clients(name)").is("deleted_at", null).eq("is_current", true).is("expiry_date", null).limit(15);
       if (term) pq = clientIds.length ? pq.or(`title.ilike.${likeQ},folder.ilike.${likeQ},client_id.in.(${clientIds.join(",")})`) : pq.or(`title.ilike.${likeQ},folder.ilike.${likeQ}`);
       if (matchedType) pq = pq.eq("type_id", matchedType.id);
       const { data: plain } = await pq;
       items = items.concat((plain ?? []).map((d) => {
-        const x = d as unknown as { document_types: { name: string } | null; clients: { name: string } | null };
-        return { id: d.id, title: d.title, sub: `${x.clients?.name ?? ""} · ${x.document_types?.name ?? ""}`, badge: { label: "بدون تاريخ انتهاء", tone: "mute" as Tone }, href: `/clients/${d.client_id}` };
+        const x = d as unknown as { document_types: { name: string } | null; clients: { name: string } | null; folder: string | null };
+        return { id: d.id, title: d.title, sub: `${ownerName(x.folder, x.clients?.name ?? "")} · ${x.document_types?.name ?? ""}`, badge: { label: "بدون تاريخ انتهاء", tone: "mute" as Tone }, href: `/clients/${d.client_id}` };
       }));
     }
     if (items.length) out.sections.push({ key: "documents", title: "المستندات", count: (count ?? 0) + (items.length - (data?.length ?? 0)), items });

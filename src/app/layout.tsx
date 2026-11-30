@@ -23,6 +23,7 @@ export const metadata: Metadata = {
     images: [{ url: "/logo.png", width: 600, height: 625, alt: "آسيا" }],
   },
   applicationName: "آسيا",
+  icons: { apple: [{ url: "/icons/180?maskable=1", sizes: "180x180", type: "image/png" }] },
   appleWebApp: { capable: true, title: "آسيا", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };

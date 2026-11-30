@@ -116,7 +116,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
       </Card>
 
       <Dialog open={!!renew} onOpenChange={(o) => !o && setRenew(null)}>
-        <DialogContent title="رفع النسخة المجددة" description={renew ? `${renew.client_name} — ${renew.title}` : undefined}>
+        <DialogContent title="رفع النسخة المجددة" description={renew ? `${renew.owner_name} — ${renew.title}` : undefined}>
           {renew && <DocumentUploader types={types} clientId={renew.client_id} renewOf={{ id: renew.id, typeId: renew.type_id }} onDone={() => setRenew(null)} />}
         </DialogContent>
       </Dialog>
