@@ -256,12 +256,12 @@ export async function getDocumentClient(documentId: string) {
     const { data: d } = await supabase.from("documents").select("client_id").eq("id", documentId).single();
     if (!d) throw new Error("المستند غير موجود");
     const [{ data: c }, { data: companies }] = await Promise.all([
-      supabase.from("clients").select("id,kind,name,phone,whatsapp,email,notes,parent_id").eq("id", d.client_id).single(),
+      supabase.from("clients").select("*").eq("id", d.client_id).single(),
       supabase.from("clients").select("id,name").eq("kind", "company").is("deleted_at", null).order("name"),
     ]);
     if (!c) throw new Error("العميل غير موجود");
     return {
-      client: c as { id: string; kind: string; name: string; phone: string | null; whatsapp: string | null; email: string | null; notes: string | null; parent_id: string | null },
+      client: c as { id: string; kind: string; name: string; phone: string | null; whatsapp: string | null; email: string | null; notes: string | null; parent_id: string | null; id_number: string | null; nationality: string | null; license_no: string | null; contact_person: string | null; address: string | null },
       companies: ((companies ?? []) as { id: string; name: string }[]).filter((x) => x.id !== c.id),
       canEdit: s.perms.has("clients.write"),
     };
@@ -340,6 +340,56 @@ export async function setClientsKind(clientIds: string[], kind: "individual" | "
     }
     ["/documents", "/clients", "/alerts", "/dashboard"].forEach((x) => revalidatePath(x));
     return { changed: todo.length, skipped: skip.size };
+  });
+}
+
+/**
+ * Moves sub-folders into a section (companies / individuals / sponsors): each folder becomes its own client file of that kind,
+ * named after the folder, and its documents (with their inner sub-folders) move into it. An existing file of that kind with the same name is reused.
+ */
+export async function moveFoldersToSection(items: { clientId: string; path: string }[], kind: "individual" | "company" | "sponsor") {
+  return safe(async () => {
+    const s = await requireAction("clients.write");
+    await requireAction("docs.write");
+    await requireAction("docs.move");
+    const list = items.map((i) => ({ clientId: i.clientId, path: cleanFolder(i.path) })).filter((i): i is { clientId: string; path: string } => !!i.path && /^[0-9a-f-]{36}$/i.test(i.clientId)).slice(0, 100);
+    if (!list.length) throw new Error("لم تحدد مجلداً");
+    const supabase = await createClient();
+    let folders = 0, docs = 0;
+    for (const it of list) {
+      const leaf = it.path.split("/").pop() as string;
+      if (leaf.length < 2) continue;
+      let { data: found } = await supabase.from("clients").select("id").is("deleted_at", null).is("parent_id", null).eq("kind", kind).ilike("name", leaf.replace(/[%_]/g, "")).limit(1);
+      let targetId = (found ?? [])[0]?.id as string | undefined;
+      if (!targetId) {
+        const { data, error } = await supabase.from("clients").insert({ name: leaf, kind, parent_id: null, created_by: s.userId }).select("id").single();
+        if (error) throw error;
+        targetId = data.id as string;
+      }
+      if (targetId === it.clientId) continue;
+      const { data: rows, error: re } = await supabase.from("documents").select("id,folder").eq("client_id", it.clientId).not("folder", "is", null);
+      if (re) throw re;
+      const inside = ((rows ?? []) as { id: string; folder: string }[]).filter((r) => r.folder === it.path || r.folder.startsWith(it.path + "/"));
+      const byRest = new Map<string | null, string[]>();
+      inside.forEach((r) => { const rest = r.folder === it.path ? null : r.folder.slice(it.path.length + 1); byRest.set(rest, [...(byRest.get(rest) ?? []), r.id]); });
+      for (const [rest, ids] of byRest) {
+        for (let i = 0; i < ids.length; i += 100) {
+          const { error } = await supabase.from("documents").update({ client_id: targetId, folder: rest, transaction_id: null }).in("id", ids.slice(i, i + 100));
+          if (error) throw error;
+        }
+      }
+      // empty sub-folders created by hand follow their folder
+      const { data: fr } = await supabase.from("document_folders").select("id,path").eq("client_id", it.clientId);
+      const mine = ((fr ?? []) as { id: string; path: string }[]).filter((f) => f.path === it.path || f.path.startsWith(it.path + "/"));
+      for (const f of mine) {
+        const rest = f.path === it.path ? null : f.path.slice(it.path.length + 1);
+        if (rest) await supabase.from("document_folders").upsert({ client_id: targetId, path: rest, created_by: s.userId }, { onConflict: "client_id,path", ignoreDuplicates: true });
+        await supabase.from("document_folders").delete().eq("id", f.id);
+      }
+      folders++; docs += inside.length;
+    }
+    ["/documents", "/clients", "/alerts", "/dashboard"].forEach((x) => revalidatePath(x));
+    return { folders, docs };
   });
 }
 

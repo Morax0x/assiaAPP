@@ -8,7 +8,7 @@ import { Input, Select } from "@/components/ui/form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { deleteClientFolders, deleteDocuments, deleteFolderPaths, setClientsKind } from "@/modules/documents/actions";
+import { deleteClientFolders, deleteDocuments, deleteFolderPaths, moveFoldersToSection, setClientsKind } from "@/modules/documents/actions";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { ConvertToClientDialog } from "@/components/documents/convert-to-client-dialog";
 import { DocumentPreviewButton } from "@/components/documents/document-preview";
@@ -80,6 +80,7 @@ export function DocumentsLibrary({
   const [pickedClients, setPickedClients] = React.useState<Set<string>>(new Set());
   const companies = React.useMemo(() => moveTargets.filter((t) => t.kind === "company" && !t.parent_id).map((t) => ({ id: t.id, name: t.name })), [moveTargets]);
   const allPicked = React.useMemo(() => { const s = new Set(pickedDocs); pickedFolders.forEach((ids) => ids.forEach((i) => s.add(i))); return s; }, [pickedDocs, pickedFolders]);
+  const subFolders = React.useMemo(() => [...pickedFolders.keys()].filter((k) => k.startsWith("d")).map((k) => ({ clientId: k.slice(1, 37), path: k.slice(38).replace(/^\//, "") })), [pickedFolders]);
   const shareDocs = React.useMemo(() => docs.filter((d) => allPicked.has(d.id) || pickedClients.has(d.client_id)).map((d) => ({ id: d.id, title: d.title })), [docs, allPicked, pickedClients]);
   const stopSelecting = () => { setSelecting(false); setPickedDocs(new Set()); setPickedFolders(new Map()); setPickedClients(new Set()); };
   const toggleDoc = (id: string) => setPickedDocs((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -439,6 +440,19 @@ export function DocumentsLibrary({
                     stopSelecting(); return r;
                   }}
                 >{k === "company" ? <Building2 /> : k === "individual" ? <User /> : <Handshake />} جعلها {KIND_LABEL[k]}</ConfirmButton>))}
+                {canConvert && subFolders.length > 0 && (["company", "individual", "sponsor"] as const).map((k) => (
+                <ConfirmButton
+                  key={`mv-${k}`}
+                  size="sm" variant="outline"
+                  title={`نقل ${subFolders.length} مجلد إلى ${KIND_LABEL[k]}`} confirmLabel="نعم، انقل"
+                  message={`سيصبح كل مجلد ملفاً مستقلاً ضمن «${KIND_LABEL[k]}» باسم المجلد، وتنتقل مستنداته معه. إن وُجد ملف بنفس الاسم في هذا القسم تُضاف المستندات إليه. لا يُحذف أي مستند.`}
+                  action={async () => {
+                    const r = await moveFoldersToSection(subFolders, k);
+                    if (!r.ok) return r;
+                    toast.success(`نُقل ${r.data!.folders} مجلد (${r.data!.docs} مستند) إلى «${KIND_LABEL[k]}»`);
+                    stopSelecting(); return r;
+                  }}
+                >{k === "company" ? <Building2 /> : k === "individual" ? <User /> : <Handshake />} نقل إلى {KIND_LABEL[k]}</ConfirmButton>))}
                 {canDeleteClients && pickedClients.size > 0 && (
                 <ConfirmButton
                   size="sm" variant="danger"

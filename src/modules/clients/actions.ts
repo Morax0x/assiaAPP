@@ -21,10 +21,13 @@ const schema = z.object({
   address: z.string().max(300).optional(),
 });
 
-const extra = (v: z.infer<typeof schema>) => ({
-  id_number: emptyToNull(v.id_number), nationality: emptyToNull(v.nationality), license_no: emptyToNull(v.license_no),
-  contact_person: emptyToNull(v.contact_person), address: emptyToNull(v.address),
-});
+/** Optional detail columns: only the ones actually submitted (a partial form must never blank the others). */
+const extra = (v: z.infer<typeof schema>) =>
+  Object.fromEntries(
+    (["id_number", "nationality", "license_no", "contact_person", "address"] as const)
+      .filter((k) => v[k] !== undefined)
+      .map((k) => [k, emptyToNull(v[k])]),
+  );
 
 export async function createClientAction(fd: FormData): Promise<Result<{ id: string }>> {
   return safe(async () => {
