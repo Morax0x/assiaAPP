@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from("reminders").select("id", { count: "exact", head: true }).eq("done", false).lte("remind_date", today),
   ]);
   return (
-    <AppShell perms={[...s.perms]} user={{ name: s.profile.full_name, role: s.profile.job_title ?? "" }} alertCount={(count ?? 0) + (dueReminders ?? 0)}>
+    <AppShell perms={[...s.perms]} user={{ name: s.profile.full_name, role: s.profile.job_title ?? "", avatar: s.profile.avatar ?? null }} alertCount={(count ?? 0) + (dueReminders ?? 0)}>
       {process.env.DEMO_MODE === "1" && <DemoBar current={s.profile.role} />}
       {children}
     </AppShell>

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, TXN_STATUS_LABEL } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/utils";
 import { ProfileForm } from "./profile-form";
+import { AvatarUploader } from "./avatar-uploader";
 
 export const metadata = { title: "ملفي الشخصي" };
 
@@ -35,7 +36,7 @@ export default async function ProfilePage() {
       <section className="relative mb-6 overflow-hidden rounded-[22px] bg-[#0f2a4d] p-5 text-white shadow-[0_24px_48px_-28px_rgba(15,42,77,0.7)] md:p-7">
         <div className="pointer-events-none absolute -end-20 -top-20 size-64 rounded-full bg-orange/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
-          <span className="flex size-20 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-orange to-[#ff8a5c] text-4xl font-bold shadow-lg ring-4 ring-white/15">{p.full_name.trim().charAt(0)}</span>
+          <AvatarUploader name={p.full_name} src={(s.profile as { avatar?: string | null }).avatar ?? null} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-2xl font-bold md:text-3xl">{p.full_name}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-white/75">

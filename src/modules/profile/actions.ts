@@ -20,3 +20,14 @@ export async function updateMyProfile(fd: FormData): Promise<Result> {
     revalidatePath("/", "layout");
   });
 }
+
+/** Save (or clear) the profile picture: a small image sent as a data URL. */
+export async function setMyAvatar(dataUrl: string | null): Promise<Result> {
+  return safe(async () => {
+    const s = await requireAction();
+    if (dataUrl !== null && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 200_000)) throw new Error("الصورة غير صالحة أو كبيرة");
+    const { error } = await createAdminClient().from("profiles").update({ avatar: dataUrl }).eq("id", s.userId);
+    if (error) throw error;
+    revalidatePath("/", "layout");
+  });
+}

@@ -11,6 +11,7 @@ export type Profile = {
   role: "owner" | "admin" | "staff";
   is_active: boolean;
   job_title: string | null;
+  avatar?: string | null;
   archived_at: string | null;
 };
 

@@ -9,6 +9,7 @@ import {
 import { GROUPS, NAV, type NavItem } from "@/components/layout/nav";
 import { Brand, LogoMark } from "@/components/layout/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { Avatar } from "@/components/ui/avatar";
 import { RouteProgress } from "@/components/layout/route-progress";
 import { DisplayMenuButton, TopbarDisplay } from "@/components/layout/theme-controls";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ import { signOut } from "@/modules/auth/actions";
 type Props = {
   children: React.ReactNode;
   perms: string[];
-  user: { name: string; role: string };
+  user: { name: string; role: string; avatar: string | null };
   alertCount: number;
 };
 
@@ -68,6 +69,27 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
   );
 }
 
+/** Top of the side menu: picture, name and job title. Tapping it opens the profile page. */
+function ProfileHeader({ user, active, collapsed }: { user: Props["user"]; active: boolean; collapsed?: boolean }) {
+  return (
+    <Link
+      href="/profile" title="ملفي الشخصي" aria-current={active ? "page" : undefined}
+      className={cn("group mx-2.5 mb-1 flex flex-col items-center rounded-2xl text-center transition-colors", collapsed ? "py-2" : "px-3 py-4", active ? "bg-navy-soft" : "hover:bg-side-hover")}
+    >
+      <span className="relative">
+        <Avatar name={user.name} src={user.avatar} className={cn("ring-2 ring-surface shadow-md transition-transform group-hover:scale-105", collapsed ? "size-10 text-base" : "size-16 text-2xl")} />
+        <span className="absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-surface bg-ok" />
+      </span>
+      {!collapsed && (
+        <>
+          <span className="mt-2.5 block max-w-full truncate text-[15px] font-semibold text-ink">{user.name}</span>
+          {user.role && <span className="block max-w-full truncate text-xs text-side-mute">{user.role}</span>}
+        </>
+      )}
+    </Link>
+  );
+}
+
 export function AppShell({ children, perms, user, alertCount }: Props) {
   const path = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
@@ -113,24 +135,14 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-5")}>
           <Brand compact={collapsed} />
         </div>
+        <ProfileHeader user={user} active={path === "/profile"} collapsed={collapsed} />
         <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
         <div className="border-t border-side-line p-2.5">
-          <div className={cn("mb-1.5 flex items-center gap-1 rounded-ctl bg-bg p-1.5", collapsed && "justify-center bg-transparent p-0")}>
-            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 p-1", collapsed && "flex-none")}>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange to-[#ff8a5c] text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
-              {!collapsed && (
-                <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block truncate text-[13px] font-semibold text-ink">{user.name}</span>
-                  <span className="block truncate text-[11px] text-side-mute">{user.role}</span>
-                </span>
-              )}
-            </div>
-            {!collapsed && (
-              <form action={signOut}>
-                <button className="rounded-md p-2 text-side-mute hover:bg-surface hover:text-ink" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
-              </form>
-            )}
-          </div>
+          <form action={signOut} className="mb-1">
+            <button className={cn("flex h-9 w-full items-center gap-2 rounded-ctl px-3 text-xs text-side-mute hover:bg-side-hover hover:text-ink", collapsed && "justify-center px-0")} title="تسجيل الخروج" aria-label="تسجيل الخروج">
+              <LogOut className="size-4" strokeWidth={1.75} />{!collapsed && "تسجيل الخروج"}
+            </button>
+          </form>
           <button
             onClick={toggle}
             className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-ink"
@@ -184,13 +196,11 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
                 <X className="size-5" strokeWidth={1.75} />
               </button>
             </div>
+            <ProfileHeader user={user} active={path === "/profile"} />
             <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} alertCount={alertCount} /></nav>
             <div className="shrink-0 border-t border-side-line p-3 safe-b">
               <div className="flex items-center gap-2">
-                <div className="flex min-w-0 flex-1 items-center gap-2.5 leading-tight">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange to-[#ff8a5c] text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{user.name}</span><span className="block truncate text-xs text-side-mute">{user.role}</span></span>
-                </div>
+                <div className="min-w-0 flex-1" />
                 <form action={signOut}>
                   <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-side-line px-3 text-sm text-side-ink hover:bg-side-hover" aria-label="تسجيل الخروج">
                     <LogOut className="size-4" strokeWidth={1.75} /> خروج
