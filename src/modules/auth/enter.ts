@@ -8,6 +8,7 @@ import { requireAction } from "@/lib/auth";
 import { safe, type Result } from "@/lib/action";
 import { hashPin, newShortCode, siteUrl, verifyPin } from "@/lib/share";
 import { signInAs } from "@/lib/sign-in-as";
+import { logActivity } from "@/lib/activity";
 
 const DEMO = () => process.env.DEMO_MODE === "1";
 const MAX_TRIES = 5;
@@ -47,19 +48,21 @@ export async function setOfficeLinkEnabled(enabled: boolean): Promise<Result> {
 
 export async function resetPin(userId: string): Promise<Result> {
   return safe(async () => {
-    await requireAction("users.manage");
+    const s = await requireAction("users.manage");
     if (DEMO()) return;
     const { error } = await (await createClient()).rpc("reset_user_pin", { p_user: userId });
     if (error) throw error;
+    await logActivity(s.userId, "pin_reset", "profiles", { entityId: userId });
   });
 }
 
 export async function revokeSessions(userId: string): Promise<Result> {
   return safe(async () => {
-    await requireAction("users.manage");
+    const s = await requireAction("users.manage");
     if (DEMO()) return;
     const { error } = await (await createClient()).rpc("revoke_user_sessions", { p_user: userId });
     if (error) throw error;
+    await logActivity(s.userId, "sessions_revoked", "profiles", { entityId: userId });
   });
 }
 
@@ -96,6 +99,7 @@ export async function enterWithPin(token: string, userId: string, pin: string, p
 
     if (DEMO()) {
       (await cookies()).set("demo_role", "staff", { path: "/", maxAge: 86400 });
+      await logActivity(userId, "login", "session", { label: "رابط المكتب" });
       redirect("/dashboard");
     }
 
@@ -109,6 +113,7 @@ export async function enterWithPin(token: string, userId: string, pin: string, p
       if (error) return { error: "تعذر حفظ الرمز. حاول مرة أخرى." };
     } else if (!verifyPin(pin.trim(), row.pin_hash)) {
       const attempts = (row.attempts ?? 0) + 1;
+      await logActivity(userId, "login_failed", "session", { label: attempts >= MAX_TRIES ? "رمز خاطئ — أُوقفت المحاولات مؤقتاً" : "رمز خاطئ" });
       await admin.from("user_pins").update({ attempts, locked_until: attempts >= MAX_TRIES ? new Date(Date.now() + LOCK_MIN * 60_000).toISOString() : null }).eq("user_id", userId);
       return { error: attempts >= MAX_TRIES ? "رمز خاطئ عدة مرات. تم إيقاف المحاولات مؤقتاً." : `الرمز غير صحيح (تبقّى ${MAX_TRIES - attempts} محاولات)` };
     } else if (row.attempts) {
@@ -117,6 +122,7 @@ export async function enterWithPin(token: string, userId: string, pin: string, p
 
     const r = await signInAs(userId);
     if (r.error) return { error: r.error };
+    await logActivity(userId, "login", "session", { label: "رابط المكتب والرمز" });
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e;   // redirect
     return { error: "حدث خطأ غير متوقع. حاول مرة أخرى." };

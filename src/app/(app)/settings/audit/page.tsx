@@ -1,49 +1,48 @@
-import { ScrollText } from "lucide-react";
-import { Card, CardHeader, Empty } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Select } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
+import { ActivityList } from "@/components/users/activity-list";
 import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/auth";
-import { fmtDateTime } from "@/lib/utils";
+import { KINDS, type AuditRow } from "@/lib/activity-labels";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "سجل النشاط" };
 
-const ENTITY: Record<string, string> = {
-  transactions: "معاملة", ledger_entries: "حركة خزينة", documents: "مستند", clients: "عميل", share_links: "رابط مشاركة",
-  reconciliations: "جرد", office_settings: "إعدادات المكتب", profiles: "مستخدم", role_permissions: "صلاحيات",
-};
-const ACTION: Record<string, string> = { insert: "إنشاء", update: "تعديل", delete: "حذف", soft_delete: "حذف" };
-
-function summary(entity: string, action: string, n: Record<string, unknown> | null, o: Record<string, unknown> | null) {
-  const d = (n ?? o ?? {}) as Record<string, unknown>;
-  const label = (d.ref_no ?? d.title ?? d.name ?? d.full_name ?? d.description ?? "") as string;
-  if (entity === "ledger_entries" && d.amount) return `${d.kind}: ${d.amount}${d.voided_at && action === "update" ? " (إلغاء)" : ""}`;
-  if (entity === "transactions" && action === "update" && n && o && n.status !== o.status) return `${label}: ${o.status} ← ${n.status}`;
-  return String(label);
-}
-
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ u?: string; k?: string }> }) {
   await requirePage("audit.view");
+  const { u, k } = await searchParams;
+  const kind = KINDS.find((x) => x.key === k) ?? KINDS[0];
   const supabase = await createClient();
-  const [{ data }, { data: users }] = await Promise.all([
-    supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(200),
-    supabase.from("profiles").select("id,full_name"),
-  ]);
-  const names = new Map((users ?? []).map((u) => [u.id, u.full_name]));
+  let query = supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(300);
+  if (u) query = query.eq("user_id", u);
+  if ("actions" in kind) query = query.in("action", [...kind.actions]);
+  const [{ data }, { data: users }] = await Promise.all([query, supabase.from("profiles").select("id,full_name").order("full_name")]);
+  const names = new Map((users ?? []).map((p) => [p.id as string, p.full_name as string]));
+  const href = (key: string) => `/settings/audit?${new URLSearchParams({ ...(u ? { u } : {}), ...(key !== "all" ? { k: key } : {}) }).toString()}`;
+
   return (
-    <Card>
-      <CardHeader title="سجل النشاط (آخر 200 عملية)" />
-      {!data?.length ? <Empty icon={<ScrollText />} title="لا توجد عمليات مسجلة" /> : (
-        <ul className="divide-y divide-line">
-          {data.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-              <Badge tone={a.action === "insert" ? "ok" : a.action === "update" ? "navy" : "bad"}>{ACTION[a.action] ?? a.action}</Badge>
-              <span className="font-medium">{ENTITY[a.entity] ?? a.entity}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-2">{summary(a.entity, a.action, a.new_data, a.old_data)}</span>
-              <span className="text-xs text-ink-3">{a.user_id ? names.get(a.user_id) ?? "—" : "النظام"} · <span className="num">{fmtDateTime(a.at)}</span></span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {KINDS.map((x) => (
+          <Link key={x.key} href={href(x.key)} className={cn("rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors", x.key === kind.key ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink-2 hover:border-line-strong")}>
+            {x.label}
+          </Link>
+        ))}
+        <form className="ms-auto flex items-center gap-2" action="/settings/audit">
+          {k && <input type="hidden" name="k" value={k} />}
+          <Select name="u" defaultValue={u ?? ""} className="h-10 w-48" aria-label="الشخص">
+            <option value="">كل الأشخاص</option>
+            {(users ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+          </Select>
+          <Button type="submit" variant="outline" size="sm">تصفية</Button>
+        </form>
+      </div>
+      <Card>
+        <CardHeader title={`${kind.label}${u && names.get(u) ? ` — ${names.get(u)}` : ""}`} action={<span className="text-xs text-ink-3">آخر {data?.length ?? 0} عملية</span>} />
+        <ActivityList rows={(data ?? []) as AuditRow[]} names={names} />
+      </Card>
+    </>
   );
 }

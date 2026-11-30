@@ -164,11 +164,10 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             <Link href="/dashboard" className="md:hidden" aria-label="الصفحة الرئيسية"><LogoMark className="size-7" /></Link>
             <button
               onClick={() => setPalette(true)}
-              className="group ms-auto flex h-10 min-w-0 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink-3 shadow-[0_1px_1px_rgba(13,22,38,0.03)] transition-colors hover:border-line-strong md:ms-0 md:w-[26rem]"
+              className="group ms-auto flex h-11 min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface ps-2 pe-3.5 text-sm text-ink-3 shadow-[0_1px_2px_rgba(13,22,38,0.05)] transition-all hover:border-navy/40 hover:shadow-[0_6px_18px_-10px_rgba(29,78,137,0.45)] md:ms-0 md:w-[30rem]"
             >
-              <Search className="size-4" strokeWidth={1.75} />
-              <span className="flex-1 text-start">ابحث هنا</span>
-              <kbd className="hidden rounded-md border border-line bg-bg px-1.5 py-px font-sans text-[11px] text-ink-3 md:block" dir="ltr">Ctrl K</kbd>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-navy-soft text-navy"><Search className="size-4" strokeWidth={2} /></span>
+              <span className="flex-1 truncate text-start">ابحث عن عميل، معاملة، مستند…</span>
             </button>
             <div className="hidden flex-1 md:block" />
             <Link href="/help" className="hidden size-10 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
@@ -255,7 +254,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       )}
 
       <RouteProgress />
-      <CommandPalette open={palette} onOpenChange={setPalette} />
+      <CommandPalette open={palette} onOpenChange={setPalette} pages={items.map((n) => ({ href: n.href, label: n.label, icon: n.icon }))} actions={quick} />
     </div>
   );
 }

@@ -6,6 +6,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAction } from "@/lib/auth";
 import { safe, formObj, emptyToNull, type Result } from "@/lib/action";
 import { PERMISSION_PRESETS } from "@/lib/permissions";
+import { logActivity } from "@/lib/activity";
+import { hashPin } from "@/lib/share";
+import crypto from "node:crypto";
 
 const BAN = "876000h";
 
@@ -43,6 +46,7 @@ export async function createUser(fd: FormData): Promise<Result<{ id: string }>> 
     if (e2) throw e2;
     const { error: e3 } = await (await createClient()).rpc("set_user_permissions", { p_user: id, p_allowed: PERMISSION_PRESETS[v.preset].keys });
     if (e3) throw e3;
+    await logActivity(s.userId, "user_created", "profiles", { entityId: id, label: v.full_name });
     refresh();
     return { id };
   });
@@ -72,9 +76,10 @@ export async function saveUserProfile(id: string, fd: FormData): Promise<Result>
 
 export async function saveUserPermissions(id: string, allowed: string[]): Promise<Result> {
   return safe(async () => {
-    await requireAction("users.manage");
+    const s = await requireAction("users.manage");
     const { error } = await (await createClient()).rpc("set_user_permissions", { p_user: id, p_allowed: allowed });
     if (error) throw error;
+    await logActivity(s.userId, "permissions_changed", "profiles", { entityId: id, label: `${allowed.length} صلاحية` });
     refresh(id);
   });
 }
@@ -87,6 +92,44 @@ export async function setUserPassword(id: string, fd: FormData): Promise<Result>
     const pw = z.string().min(8, "كلمة المرور 8 أحرف على الأقل").parse(formObj(fd).password);
     const { error } = await createAdminClient().auth.admin.updateUserById(id, { password: pw });
     if (error) throw error;
+    await logActivity(s.userId, "password_changed", "profiles", { entityId: id });
+  });
+}
+
+/* Passwords and codes are stored scrambled and can never be read back.
+   When someone forgets, generate a fresh one here: it is shown once, to you, to hand over. */
+const READABLE = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const randomText = (n: number) => Array.from({ length: n }, () => READABLE[crypto.randomInt(READABLE.length)]).join("");
+
+export async function generateUserPassword(id: string): Promise<Result<{ secret: string }>> {
+  return safe(async () => {
+    const s = await requireAction("users.manage");
+    const t = await target(id);
+    if (t.role === "owner" && s.profile.role !== "owner") throw new Error("لا تملك صلاحية");
+    const secret = randomText(10);
+    if (process.env.DEMO_MODE !== "1") {
+      const { error } = await createAdminClient().auth.admin.updateUserById(id, { password: secret });
+      if (error) throw error;
+    }
+    await logActivity(s.userId, "password_changed", "profiles", { entityId: id, label: "كلمة مرور جديدة مولّدة" });
+    return { secret };
+  });
+}
+
+export async function generateUserPin(id: string): Promise<Result<{ secret: string }>> {
+  return safe(async () => {
+    const s = await requireAction("users.manage");
+    const t = await target(id);
+    if (t.role === "owner") throw new Error("حساب المالك يدخل بالبريد وكلمة المرور");
+    const secret = String(crypto.randomInt(100000, 1000000));
+    if (process.env.DEMO_MODE !== "1") {
+      const admin = createAdminClient();
+      await admin.from("user_pins").delete().eq("user_id", id);
+      const { error } = await admin.from("user_pins").insert({ user_id: id, pin_hash: hashPin(secret) });
+      if (error) throw error;
+    }
+    await logActivity(s.userId, "pin_reset", "profiles", { entityId: id, label: "رمز جديد مولّد" });
+    return { secret };
   });
 }
 
@@ -99,9 +142,10 @@ export async function deleteUser(id: string): Promise<Result<{ archived: boolean
     if (id === s.userId) throw new Error("لا يمكنك حذف حسابك");
     const admin = createAdminClient();
     const { error } = await admin.auth.admin.deleteUser(id);
-    if (!error) { refresh(); return { archived: false }; }
+    if (!error) { await logActivity(s.userId, "user_deleted", "profiles", { entityId: id }); refresh(); return { archived: false }; }
     await admin.from("profiles").update({ is_active: false, archived_at: new Date().toISOString() }).eq("id", id);
     await admin.auth.admin.updateUserById(id, { ban_duration: BAN });
+    await logActivity(s.userId, "user_archived", "profiles", { entityId: id });
     refresh(id);
     return { archived: true };
   });

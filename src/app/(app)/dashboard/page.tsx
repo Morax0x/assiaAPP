@@ -77,7 +77,7 @@ export default async function DashboardPage() {
   }));
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Dubai" }).format(new Date())) % 24;
-  const greet = hour < 12 ? "صباح الخير" : hour < 18 ? "مساء الخير" : "مساء النور";
+  const greet = hour >= 5 && hour < 12 ? "صباح الخير" : hour >= 12 && hour < 16 ? "أهلاً بك" : hour >= 16 && hour < 20 ? "مساء الخير" : hour >= 20 ? "مساء النور" : "سهرة موفقة";
   const cash = st.cash_balance === null || st.cash_balance === undefined ? null : Number(st.cash_balance);
   const bank = st.bank_balance === null || st.bank_balance === undefined ? null : Number(st.bank_balance);
   const liquid = cash !== null && bank !== null ? cash + bank : null;
