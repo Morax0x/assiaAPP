@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FileClock, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
+import { BellRing, FileText, FolderOpen, Landmark, Users, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FileClock, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
 import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,10 +32,11 @@ export default async function DashboardPage() {
       .in("status", ["new", "in_progress", "awaiting_docs"]).not("due_date", "is", null).lte("due_date", soon).order("due_date").limit(5),
   ]);
   const st = (stats ?? {}) as Stats;
-  const [{ count: clientCount }, { count: txnCount }, { data: owing }] = await Promise.all([
+  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions_list").select("remaining").neq("status", "cancelled").gt("remaining", 0),
+    supabase.from("documents").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("is_current", true),
   ]);
   const todayIso = new Date().toISOString().slice(0, 10);
   const { count: todayCount } = await supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", todayIso);
@@ -69,9 +70,28 @@ export default async function DashboardPage() {
           </p>
         </div>
         {s.perms.has("txn.write") && (
-          <Button asChild variant="accent" size="lg"><Link href="/transactions/new"><FilePlus2 /> معاملة جديدة</Link></Button>
+          <Button asChild variant="accent" size="lg" className="max-md:hidden"><Link href="/transactions/new"><FilePlus2 /> معاملة جديدة</Link></Button>
         )}
       </header>
+
+      <nav aria-label="الأقسام" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {([
+          { href: "/transactions", label: "المعاملات", sub: `${st.in_progress ?? 0} قيد الإجراء`, icon: FileText, tint: "bg-navy-soft text-navy" },
+          { href: "/clients", label: "العملاء", sub: `${clientCount ?? 0} عميل`, icon: Users, tint: "bg-ok-soft text-ok" },
+          { href: "/documents", label: "المستندات", sub: `${docCount ?? 0} مستند`, icon: FolderOpen, tint: "bg-warn-soft text-warn" },
+          s.perms.has("treasury.view") && { href: "/treasury", label: "الصندوق", sub: "الكاش والبطاقة", icon: Landmark, tint: "bg-orange-soft text-orange" },
+          s.perms.has("invoices.write") && { href: "/invoices", label: "الفواتير", sub: "إصدار وطباعة", icon: Receipt, tint: "bg-mute-soft text-mute" },
+          { href: "/alerts", label: "التنبيهات", sub: Number(st.urgent_docs) > 0 ? `${st.urgent_docs} عاجل` : "لا شيء عاجل", icon: BellRing, tint: Number(st.urgent_docs) > 0 ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok" },
+        ].filter(Boolean) as { href: string; label: string; sub: string; icon: typeof Users; tint: string }[]).map((t) => (
+          <Link key={t.href} href={t.href} className="group flex items-center gap-3.5 rounded-card border border-line bg-surface p-4 shadow-[0_1px_3px_rgba(18,26,43,0.04)] transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_10px_28px_-14px_rgba(18,26,43,0.25)]">
+            <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${t.tint}`}><t.icon className="size-6" strokeWidth={1.7} /></span>
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold">{t.label}</span>
+              <span className="block truncate text-xs text-ink-3">{t.sub}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
 
       <div className="mb-6 grid overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:grid-cols-2 lg:grid-cols-4 [&>*]:border-line max-sm:[&>*+*]:border-t sm:[&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 lg:[&>*+*]:border-s sm:max-lg:[&>*:nth-child(even)]:border-s">
         {st.cash_balance !== null && st.cash_balance !== undefined && <Stat icon={Banknote} label="رصيد الكاش" value={money(st.cash_balance)} />}
@@ -80,13 +100,12 @@ export default async function DashboardPage() {
         <Stat icon={FileClock} label="قيد الإجراء" value={String(st.in_progress ?? 0)} sub={`${st.completed_month ?? 0} مكتملة هذا الشهر`} href="/transactions" />
       </div>
 
-      <nav aria-label="إجراءات سريعة" className="-mx-3 mb-6 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+      <nav aria-label="إجراءات سريعة" className="mb-6 hidden flex-wrap gap-2 md:flex">
         {([
           s.perms.has("clients.write") && { href: "/clients/new", label: "عميل جديد", icon: UserPlus },
           s.perms.has("docs.write") && { href: "/documents/new", label: "رفع مستند", icon: Upload },
           s.perms.has("treasury.write") && { href: "/treasury?new=expense", label: "تسجيل مصروف", icon: Banknote },
           s.perms.has("invoices.write") && { href: "/invoices/new", label: "فاتورة جديدة", icon: Receipt },
-          { href: "/alerts", label: "التنبيهات", icon: AlertTriangle },
           { href: "/search", label: "بحث بالصوت", icon: ScanSearch },
         ].filter(Boolean) as { href: string; label: string; icon: typeof Upload }[]).map((a) => (
           <Link

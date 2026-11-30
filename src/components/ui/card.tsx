@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]", className)} {...p} />;
+  return <div className={cn("rounded-card border border-line bg-surface shadow-[0_1px_3px_rgba(18,26,43,0.04),0_10px_30px_-18px_rgba(18,26,43,0.12)]", className)} {...p} />;
 }
 
 export function CardHeader({ title, action, className }: { title: React.ReactNode; action?: React.ReactNode; className?: string }) {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell, CircleHelp, ChevronsRight, ChevronsLeft, LogOut, Menu, Plus, Search, X,
-  FilePlus2, UserPlus, Upload, Receipt,
+  FilePlus2, UserPlus, Upload, Receipt, FileText,
 } from "lucide-react";
 import { GROUPS, NAV, type NavItem } from "@/components/layout/nav";
 import { Brand, LogoMark } from "@/components/layout/logo";
@@ -41,13 +41,13 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                     key={n.href} href={n.href} title={collapsed ? n.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-10 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors",
+                      "relative flex min-h-11 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors",
                       collapsed && "justify-center px-0",
-                      active ? "bg-white/10 font-semibold text-white" : "text-side-ink hover:bg-side-hover hover:text-white",
+                      active ? "bg-navy-soft font-semibold text-navy" : "text-side-ink hover:bg-side-hover hover:text-ink",
                     )}
                   >
-                    {active && !collapsed && <span className="absolute inset-y-2.5 start-0 w-[3px] rounded-full bg-orange" />}
-                    <n.icon className={cn("size-[18px] shrink-0", active ? "text-white" : "text-side-mute")} strokeWidth={1.75} />
+                    {active && !collapsed && <span className="absolute inset-y-2.5 end-0 w-[3px] rounded-full bg-navy" />}
+                    <n.icon className={cn("size-[18px] shrink-0", active ? "text-navy" : "text-side-mute")} strokeWidth={1.75} />
                     {!collapsed && <span className="flex-1">{n.label}</span>}
                     {!collapsed && n.href === "/alerts" && alertCount > 0 && (
                       <span className="rounded-full bg-orange px-2 text-xs font-semibold leading-5 text-white num">{alertCount}</span>
@@ -55,7 +55,7 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                   </Link>
                 );
               })}
-              {g.key === "tools" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
+              {g.key === "tools" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
             </div>
           </div>
         );
@@ -94,6 +94,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
     perms.includes("clients.write") && { href: "/clients/new", label: "عميل جديد", icon: UserPlus },
     perms.includes("docs.write") && { href: "/documents/new", label: "رفع مستند", icon: Upload },
     perms.includes("treasury.write") && { href: "/treasury?new=expense", label: "تسجيل مصروف", icon: Receipt },
+    perms.includes("invoices.write") && { href: "/invoices/new", label: "فاتورة جديدة", icon: FileText },
   ].filter(Boolean) as { href: string; label: string; icon: typeof Plus }[];
 
   return (
@@ -101,32 +102,32 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden bg-side transition-[width] md:flex",
-          collapsed ? "w-[68px]" : "w-60",
+          "fixed inset-y-0 start-0 z-30 hidden flex-col print:!hidden border-e border-side-line bg-side transition-[width] md:flex",
+          collapsed ? "w-[72px]" : "w-[17rem]",
         )}
       >
-        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-4")}>
-          <Brand compact={collapsed} onDark />
+        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-5")}>
+          <Brand compact={collapsed} />
         </div>
         <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
         <div className="border-t border-side-line p-2.5">
-          <div className={cn("mb-1.5 flex items-center gap-2.5 rounded-ctl bg-white/5 p-2", collapsed && "justify-center bg-transparent p-0")}>
+          <div className={cn("mb-1.5 flex items-center gap-2.5 rounded-ctl bg-bg p-2", collapsed && "justify-center bg-transparent p-0")}>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-orange text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
             {!collapsed && (
               <>
                 <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-[13px] font-semibold text-white">{user.name}</div>
+                  <div className="truncate text-[13px] font-semibold text-ink">{user.name}</div>
                   <div className="truncate text-[11px] text-side-mute">{user.role}</div>
                 </div>
                 <form action={signOut}>
-                  <button className="rounded-md p-2 text-side-mute hover:bg-side-hover hover:text-white" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
+                  <button className="rounded-md p-2 text-side-mute hover:bg-side-hover hover:text-ink" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
                 </form>
               </>
             )}
           </div>
           <button
             onClick={toggle}
-            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-white"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-ctl text-xs text-side-mute hover:bg-side-hover hover:text-ink"
             aria-label="طي القائمة"
           >
             {collapsed ? <ChevronsLeft className="size-4" strokeWidth={1.75} /> : <><ChevronsRight className="size-4" strokeWidth={1.75} /> طي القائمة</>}
@@ -134,7 +135,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] print:!ps-0", collapsed ? "md:ps-[68px]" : "md:ps-60")}>
+      <div className={cn("transition-[padding] print:!ps-0", collapsed ? "md:ps-[72px]" : "md:ps-[17rem]")}>
         {/* Topbar */}
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-bg/85 backdrop-blur safe-t">
           <div className="flex h-16 items-center gap-2 px-3 md:px-8">
@@ -172,7 +173,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
           <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
           <div className="absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-side safe-t">
             <div className="flex h-16 items-center justify-between px-4">
-              <div onClick={() => setDrawer(false)}><Brand onDark /></div>
+              <div onClick={() => setDrawer(false)}><Brand /></div>
               <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-side-ink hover:bg-side-hover" aria-label="إغلاق">
                 <X className="size-5" strokeWidth={1.75} />
               </button>
@@ -181,7 +182,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             <div className="shrink-0 border-t border-side-line p-3 safe-b">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-sm font-medium text-white">{user.name}</div>
+                  <div className="truncate text-sm font-medium text-ink">{user.name}</div>
                   <div className="truncate text-xs text-side-mute">{user.role}</div>
                 </div>
                 <form action={signOut}>

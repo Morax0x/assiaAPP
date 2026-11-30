@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Arabic, Montserrat, Noto_Kufi_Arabic } from "next/font/google";
+import { Readex_Pro, Montserrat, Noto_Kufi_Arabic } from "next/font/google";
 import { Toaster } from "sonner";
 import { SwRegister } from "@/components/layout/sw-register";
 import { ErrorReporter } from "@/components/layout/error-reporter";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans_Arabic({
+const plex = Readex_Pro({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-plex",
   display: "swap",
 });
