@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, FileText, Users, BellRing, Landmark, Settings, WalletCards, FolderOpen, ScanSearch, BarChart3, CircleHelp, Tags, FileSpreadsheet, Receipt,
+  LayoutDashboard, FileText, Users, BellRing, Landmark, Settings, WalletCards, FolderOpen, ScanSearch, BarChart3, CircleHelp, Tags, FileSpreadsheet, Receipt, StickyNote,
 } from "lucide-react";
 import type { PermKey } from "@/lib/permissions";
 
@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { href: "/documents", label: "المستندات", icon: FolderOpen, group: "main", primaryMobile: true },
   { href: "/invoices", label: "الفواتير", icon: Receipt, group: "main", perm: "invoices.write" },
   { href: "/quotes", label: "عروض الأسعار", icon: FileSpreadsheet, group: "main" },
+  { href: "/notes", label: "الملاحظات", icon: StickyNote, group: "main" },
   { href: "/services", label: "الخدمات والأسعار", icon: Tags, group: "main" },
   { href: "/receivables", label: "المبالغ المتبقية على العملاء", icon: WalletCards, group: "money", perm: "receivables.view" },
   { href: "/treasury", label: "الصندوق والبطاقة", icon: Landmark, group: "money", perm: "treasury.view" },

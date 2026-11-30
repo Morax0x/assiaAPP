@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the app's own theme switch (data-theme), not the operating system */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 
@@ -78,7 +81,7 @@ html[data-fs="md"] { font-size: 16px; }
 html[data-fs="lg"] { font-size: 18.5px; }
 
 html {
-  background: var(--color-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-navy) 7%, var(--color-bg)) 0, var(--color-bg) 360px) no-repeat, var(--color-bg);
   color: var(--color-ink);
 }
 body {
