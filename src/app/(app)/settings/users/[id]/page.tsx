@@ -57,7 +57,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       <Card className="mb-5 overflow-hidden">
         <div className="hero h-24" />
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-6">
-          <Avatar name={u.full_name} src={u.avatar} className="-mt-12 size-24 text-4xl ring-4 ring-surface" />
+          <Avatar name={u.full_name} src={u.avatar} className="relative z-10 -mt-12 size-24 text-4xl ring-4 ring-surface" />
           <div className="min-w-0 flex-1 basis-60 pt-2">
             <h1 className="truncate text-[1.7rem] font-bold leading-tight tracking-tight">{u.full_name}</h1>
             <p className="mt-1 text-[15px] text-ink-3">{[u.job_title, u.phone].filter(Boolean).join(" · ") || "لم تُضف بياناته بعد"}</p>

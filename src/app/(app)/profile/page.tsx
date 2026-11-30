@@ -8,6 +8,9 @@ import { ROLE_LABEL, TXN_STATUS_LABEL } from "@/lib/permissions";
 import { fmtDate, money } from "@/lib/utils";
 import { ProfileForm } from "./profile-form";
 import { AvatarUploader } from "./avatar-uploader";
+import { PasskeyManager } from "@/components/auth/passkey-buttons";
+import { listMyPasskeys } from "@/modules/auth/passkeys";
+import { isDemo } from "@/lib/mode";
 
 export const metadata = { title: "ملفي الشخصي" };
 
@@ -22,6 +25,7 @@ export default async function ProfilePage() {
     supabase.from("notes").select("id", { count: "exact", head: true }).eq("created_by", me),
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,total,created_at,created_by").eq("created_by", me).order("created_at", { ascending: false }).limit(5),
   ]);
+  const myKeys = await listMyPasskeys();
   const p = s.profile as unknown as { full_name: string; phone: string | null; role: string; created_at: string };
   const stats = [
     { label: "معاملاتي", n: txns ?? 0, icon: FileText, tint: "bg-navy-soft text-navy" },
@@ -88,6 +92,10 @@ export default async function ProfilePage() {
               ))}
             </ul>
           )}
+        </Card>
+        <Card className="lg:col-span-5">
+          <CardHeader title="الدخول ببصمة الوجه أو الإصبع" />
+          <PasskeyManager initial={myKeys.ok ? myKeys.data ?? [] : []} enabled={!isDemo()} />
         </Card>
       </div>
     </>

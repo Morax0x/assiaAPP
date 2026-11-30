@@ -121,11 +121,11 @@ export async function generateUserPin(id: string): Promise<Result<{ secret: stri
     const s = await requireAction("users.manage");
     const t = await target(id);
     if (t.role === "owner") throw new Error("حساب المالك يدخل بالبريد وكلمة المرور");
-    const secret = String(crypto.randomInt(100000, 1000000));
+    const secret = String(crypto.randomInt(1000, 10000));
     if (process.env.DEMO_MODE !== "1") {
       const admin = createAdminClient();
       await admin.from("user_pins").delete().eq("user_id", id);
-      const { error } = await admin.from("user_pins").insert({ user_id: id, pin_hash: hashPin(secret) });
+      const { error } = await admin.from("user_pins").insert({ user_id: id, pin_hash: hashPin(secret), pin_len: 4 });
       if (error) throw error;
     }
     await logActivity(s.userId, "pin_reset", "profiles", { entityId: id, label: "رمز جديد مولّد" });

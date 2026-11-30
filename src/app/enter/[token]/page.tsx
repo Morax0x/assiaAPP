@@ -1,6 +1,7 @@
 import { LogoMark } from "@/components/layout/logo";
 import { listPeople } from "@/modules/auth/enter";
 import { Picker } from "./picker";
+import { isDemo } from "@/lib/mode";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "الدخول إلى آسيا", robots: { index: false, follow: false } };
@@ -23,7 +24,7 @@ export default async function EnterPage({ params }: { params: Promise<{ token: s
         ) : people.length === 0 ? (
           <div className="rounded-card border border-line bg-surface p-6 text-center text-sm text-ink-3">لا يوجد موظفون مضافون بعد.</div>
         ) : (
-          <Picker token={token} people={people} />
+          <Picker token={token} people={people} passkeys={!isDemo()} />
         )}
       </div>
     </div>

@@ -12,12 +12,14 @@ export const ACTION: Record<string, string> = {
   login: "دخول", logout: "خروج", login_failed: "محاولة دخول فاشلة",
   pin_reset: "إعادة رمز الدخول", password_changed: "تغيير كلمة المرور", sessions_revoked: "إنهاء الجلسات",
   permissions_changed: "تغيير صلاحيات", user_created: "إضافة مستخدم", user_deleted: "حذف مستخدم", user_archived: "أرشفة مستخدم",
+  passkey_added: "ربط بصمة الوجه", passkey_removed: "إزالة بصمة الوجه",
 };
 
 export const ACTION_TONE: Record<string, Tone> = {
   insert: "ok", login: "ok", user_created: "ok", restore: "ok",
   update: "navy", logout: "mute",
   delete: "bad", soft_delete: "bad", login_failed: "bad", user_deleted: "bad", user_archived: "bad",
+  passkey_added: "ok", passkey_removed: "warn",
   pin_reset: "warn", password_changed: "warn", sessions_revoked: "warn", permissions_changed: "warn",
 };
 
@@ -25,7 +27,7 @@ export const KINDS = [
   { key: "all", label: "الكل" },
   { key: "login", label: "الدخول والخروج", actions: ["login", "logout", "login_failed"] },
   { key: "edit", label: "العمليات والتعديلات", actions: ["insert", "update", "delete", "soft_delete", "restore"] },
-  { key: "admin", label: "إدارة المستخدمين", actions: ["pin_reset", "password_changed", "sessions_revoked", "permissions_changed", "user_created", "user_deleted", "user_archived"] },
+  { key: "admin", label: "إدارة المستخدمين", actions: ["pin_reset", "password_changed", "sessions_revoked", "permissions_changed", "user_created", "user_deleted", "user_archived", "passkey_added", "passkey_removed"] },
 ] as const;
 
 export type AuditRow = {

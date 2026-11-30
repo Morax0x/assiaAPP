@@ -59,11 +59,10 @@ function SecretButton({ title, intro, trigger, action, dir = "ltr" }: {
 export function SecurityButtons({ id, name, viaEmail }: { id: string; name: string; viaEmail?: boolean }) {
   return (
     <div className="space-y-5 p-5">
-      <p className="rounded-xl bg-bg px-4 py-3 text-sm leading-7 text-ink-3">كلمات المرور والرموز تُحفظ مشفّرة ولا يمكن لأحد عرضها، حتى أنت. إن نسيها {name} فولّد له واحداً جديداً ثم سلّمه إياه.</p>
       <div className="flex flex-wrap gap-2">
         <SecretButton
           title={`رمز دخول جديد: ${name}`}
-          intro="سيُنشأ رمز من 6 أرقام يدخل به من رابط المكتب، ويحلّ محل رمزه القديم فوراً."
+          intro="سيُنشأ رمز من 4 أرقام يدخل به من رابط المكتب، ويحلّ محل رمزه القديم فوراً."
           trigger={<><KeyRound /> توليد رمز دخول جديد</>}
           action={() => generateUserPin(id)}
         />

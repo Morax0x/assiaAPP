@@ -74,21 +74,22 @@ async function linkIsValid(token: string) {
   return !!data?.enabled && !!data.token && data.token.toLowerCase() === token.toLowerCase();
 }
 
-export type Person = { id: string; name: string; hasPin: boolean };
+export type Person = { id: string; name: string; hasPin: boolean; pinLen: number | null };
 
 /** People who may use the shared link: every active user except the owner (who signs in with their own account). */
 export async function listPeople(token: string): Promise<Person[] | null> {
   if (!(await linkIsValid(token))) return null;
   const admin = createAdminClient();
   const { data: people } = await admin.from("profiles").select("id,full_name").neq("role", "owner").eq("is_active", true).is("archived_at", null).order("full_name");
-  const { data: pins } = await admin.from("user_pins").select("user_id");
-  const has = new Set((pins ?? []).map((p) => p.user_id));
-  return (people ?? []).map((p) => ({ id: p.id as string, name: p.full_name as string, hasPin: has.has(p.id) }));
+  let { data: pins, error: pe } = await admin.from("user_pins").select("user_id,pin_len");
+  if (pe) ({ data: pins } = await admin.from("user_pins").select("user_id"));   // before the length column exists
+  const len = new Map((pins ?? []).map((p) => [p.user_id as string, (p as { pin_len?: number | null }).pin_len ?? null]));
+  return (people ?? []).map((p) => ({ id: p.id as string, name: p.full_name as string, hasPin: len.has(p.id as string), pinLen: len.get(p.id as string) ?? null }));
 }
 
 const pinSchema = z.string().regex(/^\d{4,6}$/, "الرمز من 4 إلى 6 أرقام");
 
-export async function enterWithPin(token: string, userId: string, pin: string, pin2?: string): Promise<{ error: string }> {
+export async function enterWithPin(token: string, userId: string, pin: string, pin2?: string): Promise<{ error: string; ok?: boolean }> {
   try {
     if (!(await linkIsValid(token))) return { error: "هذا الرابط لم يعد صالحاً. اطلب الرابط الجديد من المكتب." };
     const p = pinSchema.safeParse(pin.trim());
@@ -100,32 +101,34 @@ export async function enterWithPin(token: string, userId: string, pin: string, p
     if (DEMO()) {
       (await cookies()).set("demo_role", "staff", { path: "/", maxAge: 86400 });
       await logActivity(userId, "login", "session", { label: "رابط المكتب" });
-      redirect("/dashboard");
+      return { error: "", ok: true };
     }
 
-    const { data: row } = await admin.from("user_pins").select("pin_hash,attempts,locked_until").eq("user_id", userId).maybeSingle();
+    const { data: row } = await admin.from("user_pins").select("pin_hash,attempts,locked_until,pin_len").eq("user_id", userId).maybeSingle();
     if (row?.locked_until && new Date(row.locked_until) > new Date()) return { error: `تم إيقاف المحاولات مؤقتاً. حاول بعد ${LOCK_MIN} دقيقة أو اطلب إعادة الرمز من المكتب.` };
 
     if (!row) {
-      // first time: the person chooses their own PIN
+      // first time: the person chooses their own PIN (4 digits, so it opens by itself once complete)
+      if (!/^\d{4}$/.test(pin.trim())) return { error: "الرمز الجديد يجب أن يكون 4 أرقام" };
       if (pin2 === undefined || pin2.trim() !== pin.trim()) return { error: "اكتب الرمز مرتين بشكل متطابق" };
-      const { error } = await admin.from("user_pins").insert({ user_id: userId, pin_hash: hashPin(pin.trim()) });
+      const { error } = await admin.from("user_pins").insert({ user_id: userId, pin_hash: hashPin(pin.trim()), pin_len: pin.trim().length });
       if (error) return { error: "تعذر حفظ الرمز. حاول مرة أخرى." };
     } else if (!verifyPin(pin.trim(), row.pin_hash)) {
       const attempts = (row.attempts ?? 0) + 1;
       await logActivity(userId, "login_failed", "session", { label: attempts >= MAX_TRIES ? "رمز خاطئ — أُوقفت المحاولات مؤقتاً" : "رمز خاطئ" });
       await admin.from("user_pins").update({ attempts, locked_until: attempts >= MAX_TRIES ? new Date(Date.now() + LOCK_MIN * 60_000).toISOString() : null }).eq("user_id", userId);
       return { error: attempts >= MAX_TRIES ? "رمز خاطئ عدة مرات. تم إيقاف المحاولات مؤقتاً." : `الرمز غير صحيح (تبقّى ${MAX_TRIES - attempts} محاولات)` };
-    } else if (row.attempts) {
-      await admin.from("user_pins").update({ attempts: 0, locked_until: null }).eq("user_id", userId);
+    } else {
+      // right code: reset the counter and remember its length (older codes had none recorded)
+      if (row.attempts || row.pin_len == null) await admin.from("user_pins").update({ attempts: 0, locked_until: null, pin_len: pin.trim().length }).eq("user_id", userId);
     }
 
     const r = await signInAs(userId);
     if (r.error) return { error: r.error };
     await logActivity(userId, "login", "session", { label: "رابط المكتب والرمز" });
   } catch (e) {
-    if (e && typeof e === "object" && "digest" in e) throw e;   // redirect
+    if (e && typeof e === "object" && "digest" in e) throw e;
     return { error: "حدث خطأ غير متوقع. حاول مرة أخرى." };
   }
-  redirect("/dashboard");
+  return { error: "", ok: true };
 }
