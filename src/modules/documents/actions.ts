@@ -359,7 +359,7 @@ export async function moveFoldersToSection(items: { clientId: string; path: stri
     for (const it of list) {
       const leaf = it.path.split("/").pop() as string;
       if (leaf.length < 2) continue;
-      let { data: found } = await supabase.from("clients").select("id").is("deleted_at", null).is("parent_id", null).eq("kind", kind).ilike("name", leaf.replace(/[%_]/g, "")).limit(1);
+      const { data: found } = await supabase.from("clients").select("id").is("deleted_at", null).is("parent_id", null).eq("kind", kind).ilike("name", leaf.replace(/[%_]/g, "")).limit(1);
       let targetId = (found ?? [])[0]?.id as string | undefined;
       if (!targetId) {
         const { data, error } = await supabase.from("clients").insert({ name: leaf, kind, parent_id: null, created_by: s.userId }).select("id").single();
