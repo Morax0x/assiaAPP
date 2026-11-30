@@ -47,6 +47,20 @@ export default async function DashboardPage() {
   if ((attention?.length ?? 0) > 0) todo.push({ text: `${attention!.length} معاملة متأخرة أو موعد تسليمها قريب`, href: "/transactions", tone: "warn" });
   if (owedTotal > 0) todo.push({ text: `على العملاء مبلغ متبقٍ ${money(owedTotal)} (${owing!.length} معاملة)`, href: "/receivables", tone: "navy" });
   const { data: dueNotes } = await supabase.from("notes").select("id,visibility,assigned_to,created_by").not("remind_date", "is", null).eq("done", false).lte("remind_date", todayIso);
+  // the nearest upcoming reminder of any kind, shown on the alerts tile
+  const [{ data: nextDoc }, { data: nextRem }, { data: nextNotes }] = await Promise.all([
+    supabase.from("documents").select("expiry_date").eq("is_current", true).is("deleted_at", null).gte("expiry_date", todayIso).order("expiry_date").limit(1),
+    supabase.from("reminders").select("remind_date").eq("done", false).gte("remind_date", todayIso).order("remind_date").limit(1),
+    supabase.from("notes").select("remind_date,visibility,assigned_to,created_by").eq("done", false).gte("remind_date", todayIso).order("remind_date").limit(20),
+  ]);
+  const candidates = [
+    (nextDoc?.[0] as { expiry_date?: string } | undefined)?.expiry_date,
+    (nextRem?.[0] as { remind_date?: string } | undefined)?.remind_date,
+    ...((nextNotes ?? []) as { remind_date: string; visibility: string; assigned_to: string | null; created_by: string | null }[])
+      .filter((n) => n.visibility === "public" || n.created_by === s.userId || n.assigned_to === s.userId).map((n) => n.remind_date),
+  ].filter((d): d is string => !!d).sort();
+  const nextDays = candidates.length ? Math.round((new Date(candidates[0] + "T00:00:00").getTime() - new Date(todayIso + "T00:00:00").getTime()) / 86400000) : null;
+  const nextLabel = nextDays === null ? "لا تذكيرات قادمة" : nextDays === 0 ? "أقرب تذكير: اليوم" : nextDays === 1 ? "أقرب تذكير: غداً" : nextDays === 2 ? "أقرب تذكير: بعد يومين" : nextDays <= 10 ? `أقرب تذكير: بعد ${nextDays} أيام` : `أقرب تذكير: بعد ${nextDays} يوماً`;
   const myDue = (dueNotes ?? []).filter((n) => n.visibility === "public" || n.created_by === s.userId || n.assigned_to === s.userId).length;
   if (myDue > 0) todo.push({ text: `${myDue} تذكير من ملاحظاتك حان موعده`, href: "/alerts", tone: "warn" });
   const canStart = s.perms.has("clients.write") || s.perms.has("txn.write");
@@ -106,7 +120,7 @@ export default async function DashboardPage() {
           { href: "/documents", label: "المستندات", n: docCount ?? 0, sub: "مستند محفوظ", icon: FolderOpen, c: "#b7791f" },
           s.perms.has("treasury.view") && { href: "/treasury", label: "الصندوق", n: null, sub: "الكاش والبطاقة", icon: Landmark, c: "#f15a27" },
           { href: "/notes", label: "الملاحظات", n: noteCount ?? 0, sub: "ملاحظة مدوّنة", icon: StickyNote, c: "#7c5cc4" },
-          { href: "/alerts", label: "التنبيهات", n: Number(st.urgent_docs ?? 0), sub: Number(st.urgent_docs) > 0 ? "تحتاج متابعة" : "كل شيء سارٍ", icon: BellRing, c: Number(st.urgent_docs) > 0 ? "#a32a2a" : "#166534" },
+          { href: "/alerts", label: "التنبيهات", n: Number(st.urgent_docs ?? 0), sub: Number(st.urgent_docs) > 0 ? "تحتاج متابعة" : nextLabel, icon: BellRing, c: Number(st.urgent_docs) > 0 ? "#a32a2a" : "#166534" },
         ].filter(Boolean) as { href: string; label: string; n: number | null; sub: string; icon: typeof Users; c: string }[]).map((t) => (
           <Link
             key={t.href} href={t.href} style={{ "--c": t.c } as React.CSSProperties}

@@ -1,20 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Readex_Pro, Montserrat, Noto_Kufi_Arabic } from "next/font/google";
+import { Tajawal } from "next/font/google";
 import { Toaster } from "sonner";
 import { SwRegister } from "@/components/layout/sw-register";
 import { ErrorReporter } from "@/components/layout/error-reporter";
 import "./globals.css";
 
-const plex = Readex_Pro({
+const plex = Tajawal({
   subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "700"],
   variable: "--font-plex",
   display: "swap",
 });
-
-// Stand-ins for the invoice fonts until Droid Arabic Kufi / Garet files are placed in public/fonts
-const kufi = Noto_Kufi_Arabic({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-noto-kufi", display: "swap", preload: false });
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["700"], variable: "--font-montserrat", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "")),
@@ -40,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${plex.variable} ${kufi.variable} ${montserrat.variable}`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={plex.variable} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
