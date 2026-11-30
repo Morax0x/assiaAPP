@@ -11,8 +11,10 @@ import { waNumber } from "@/lib/utils";
 export type ShareDoc = { id: string; title: string };
 
 export function ShareDialog({
-  scope, clientId, transactionId, documents, phone, label = "مشاركة",
+  scope, clientId, transactionId, documents, phone, label = "مشاركة", preselect, size,
 }: {
+  preselect?: boolean;
+  size?: "sm" | "md";
   scope: "transaction" | "client_folder" | "documents";
   clientId?: string;
   transactionId?: string;
@@ -24,7 +26,7 @@ export function ShareDialog({
   const [days, setDays] = React.useState("7");
   const [pin, setPin] = React.useState("");
   const [download, setDownload] = React.useState(true);
-  const [picked, setPicked] = React.useState<string[]>([]);
+  const [picked, setPicked] = React.useState<string[]>(() => (preselect ? (documents ?? []).map((d) => d.id) : []));
   const [url, setUrl] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
@@ -51,7 +53,7 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setUrl(""); setPin(""); } }}>
-      <DialogTrigger asChild><Button variant="outline"><Share2 /> {label}</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="outline" size={size}><Share2 /> {label}</Button></DialogTrigger>
       <DialogContent title="رابط مشاركة خارجي" description="يفتح بدون تسجيل دخول، للقراءة فقط، ولا يعرض أي بيانات مالية داخلية">
         {!url ? (
           <div className="space-y-4">

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 
-export type ClientValues = { kind?: string; name?: string; phone?: string | null; whatsapp?: string | null; email?: string | null; notes?: string | null; parent_id?: string | null };
+export type ClientValues = { kind?: string; name?: string; phone?: string | null; whatsapp?: string | null; email?: string | null; notes?: string | null; parent_id?: string | null; id_number?: string | null; nationality?: string | null; license_no?: string | null; contact_person?: string | null; address?: string | null };
 
 export function ClientFields({ v = {}, companies }: { v?: ClientValues; companies?: { id: string; name: string }[] }) {
   return (
@@ -28,6 +28,11 @@ export function ClientFields({ v = {}, companies }: { v?: ClientValues; companie
         <Input name="whatsapp" defaultValue={v.whatsapp ?? ""} dir="ltr" className="text-start" inputMode="tel" />
       </Field>
       <Field label="البريد الإلكتروني" className="sm:col-span-2"><Input name="email" type="email" defaultValue={v.email ?? ""} dir="ltr" className="text-start" /></Field>
+      <Field label="رقم الهوية / الإقامة"><Input name="id_number" defaultValue={v.id_number ?? ""} dir="ltr" className="text-start" /></Field>
+      <Field label="الجنسية"><Input name="nationality" defaultValue={v.nationality ?? ""} /></Field>
+      <Field label="رقم الرخصة التجارية"><Input name="license_no" defaultValue={v.license_no ?? ""} dir="ltr" className="text-start" /></Field>
+      <Field label="الشخص المسؤول" hint="للشركات: من نتواصل معه"><Input name="contact_person" defaultValue={v.contact_person ?? ""} /></Field>
+      <Field label="العنوان" className="sm:col-span-2"><Input name="address" defaultValue={v.address ?? ""} /></Field>
       <Field label="ملاحظات داخلية" hint="لا تظهر في روابط المشاركة" className="sm:col-span-2">
         <Textarea name="notes" defaultValue={v.notes ?? ""} />
       </Field>

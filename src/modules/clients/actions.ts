@@ -14,6 +14,16 @@ const schema = z.object({
   email: z.union([z.string().email("البريد غير صالح"), z.literal("")]).optional(),
   notes: z.string().optional(),
   parent_id: z.string().optional(),
+  id_number: z.string().max(60).optional(),
+  nationality: z.string().max(60).optional(),
+  license_no: z.string().max(60).optional(),
+  contact_person: z.string().max(120).optional(),
+  address: z.string().max(300).optional(),
+});
+
+const extra = (v: z.infer<typeof schema>) => ({
+  id_number: emptyToNull(v.id_number), nationality: emptyToNull(v.nationality), license_no: emptyToNull(v.license_no),
+  contact_person: emptyToNull(v.contact_person), address: emptyToNull(v.address),
 });
 
 export async function createClientAction(fd: FormData): Promise<Result<{ id: string }>> {
@@ -23,7 +33,7 @@ export async function createClientAction(fd: FormData): Promise<Result<{ id: str
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("clients")
-      .insert({ ...v, phone: emptyToNull(v.phone), whatsapp: emptyToNull(v.whatsapp), email: emptyToNull(v.email), notes: emptyToNull(v.notes), parent_id: v.kind === "company" ? null : emptyToNull(v.parent_id), created_by: s.userId })
+      .insert({ ...v, phone: emptyToNull(v.phone), whatsapp: emptyToNull(v.whatsapp), email: emptyToNull(v.email), notes: emptyToNull(v.notes), ...extra(v), parent_id: v.kind === "company" ? null : emptyToNull(v.parent_id), created_by: s.userId })
       .select("id").single();
     if (error) throw error;
     revalidatePath("/clients");
@@ -43,11 +53,12 @@ export async function updateClientAction(id: string, fd: FormData): Promise<Resu
     const v = schema.parse(formObj(fd));
     const supabase = await createClient();
     const { error } = await supabase.from("clients").update({
-      ...v, phone: emptyToNull(v.phone), whatsapp: emptyToNull(v.whatsapp), email: emptyToNull(v.email), notes: emptyToNull(v.notes),
+      ...v, phone: emptyToNull(v.phone), whatsapp: emptyToNull(v.whatsapp), email: emptyToNull(v.email), notes: emptyToNull(v.notes), ...extra(v),
       parent_id: v.kind === "company" ? null : emptyToNull(v.parent_id),
     }).eq("id", id);
     if (error) throw error;
     revalidatePath(`/clients/${id}`);
+    revalidatePath("/clients");
   });
 }
 

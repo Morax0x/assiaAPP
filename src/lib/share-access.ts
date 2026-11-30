@@ -29,8 +29,8 @@ export async function resolveShare(token: string, opts: { count?: boolean } = {}
     if (!t) return { state: "invalid" };
     clientId = t.client_id; txnId = link.transaction_id; heading = `${t.title} (${t.ref_no})`;
   }
-  if (!clientId) return { state: "invalid" };
-  const { data: client } = await admin.from("clients").select("name").eq("id", clientId).single();
+  if (!clientId && link.scope !== "documents") return { state: "invalid" };
+  const { data: client } = clientId ? await admin.from("clients").select("name").eq("id", clientId).single() : { data: null };
 
   const sel = "id,title,mime_type,expiry_date,document_types(name)";
   let rows: unknown[] = [];

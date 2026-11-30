@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <Toaster position="top-center" dir="rtl" toastOptions={{ classNames: { toast: "!bg-surface !text-ink !border-line !font-sans !text-[15px]" } }} />
+        <Toaster position="top-center" dir="rtl" offset="calc(env(safe-area-inset-top, 0px) + 12px)" toastOptions={{ classNames: { toast: "!bg-surface !text-ink !border-line !font-sans !text-[15px]" } }} />
         <SwRegister />
         <ErrorReporter />
       </body>

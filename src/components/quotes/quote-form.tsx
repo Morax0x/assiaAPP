@@ -38,6 +38,7 @@ export function QuoteForm({
               <Field label="الهاتف"><Input name="client_phone" defaultValue={initial.client_phone ?? ""} dir="ltr" className="text-start" inputMode="tel" /></Field>
             </>
           )}
+          {mode === "invoice" && <Field label="رقم الفاتورة (اختياري)" hint="اتركه فارغاً لرقم تلقائي"><Input name="invoice_no" inputMode="numeric" pattern="[0-9]*" maxLength={9} placeholder="مثال: 11120" dir="ltr" className="text-start" /></Field>}
           {mode === "quote" && <Field label="صالح حتى"><DateField name="valid_until" defaultValue={defaultValid} /></Field>}
           <Field label={mode === "invoice" ? "لغة الفاتورة عند الطباعة" : "لغة العرض عند الطباعة"}>
             <Select name="lang" defaultValue={initial.lang === "en" ? "en" : "ar"}>

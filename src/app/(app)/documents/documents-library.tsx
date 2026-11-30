@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { deleteClientFolders, deleteDocuments, deleteFolderPaths, setClientsKind } from "@/modules/documents/actions";
+import { ShareDialog } from "@/components/share/share-dialog";
 import { ConvertToClientDialog } from "@/components/documents/convert-to-client-dialog";
 import { DocumentPreviewButton } from "@/components/documents/document-preview";
 import { DocumentEditDialog } from "@/components/documents/document-edit-dialog";
@@ -65,8 +66,8 @@ function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel }:
 }
 
 export function DocumentsLibrary({
-  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ,
-}: { initialQ?: string; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
+  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ, canShare,
+}: { initialQ?: string; canShare?: boolean; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
   const [q, setQ] = React.useState(initialQ ?? "");
   const [type, setType] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -79,6 +80,7 @@ export function DocumentsLibrary({
   const [pickedClients, setPickedClients] = React.useState<Set<string>>(new Set());
   const companies = React.useMemo(() => moveTargets.filter((t) => t.kind === "company" && !t.parent_id).map((t) => ({ id: t.id, name: t.name })), [moveTargets]);
   const allPicked = React.useMemo(() => { const s = new Set(pickedDocs); pickedFolders.forEach((ids) => ids.forEach((i) => s.add(i))); return s; }, [pickedDocs, pickedFolders]);
+  const shareDocs = React.useMemo(() => docs.filter((d) => allPicked.has(d.id) || pickedClients.has(d.client_id)).map((d) => ({ id: d.id, title: d.title })), [docs, allPicked, pickedClients]);
   const stopSelecting = () => { setSelecting(false); setPickedDocs(new Set()); setPickedFolders(new Map()); setPickedClients(new Set()); };
   const toggleDoc = (id: string) => setPickedDocs((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const folderSel = (key: string, ids: string[], clientId?: string | string[]) => selecting ? { on: pickedFolders.has(key), toggle: () => {
@@ -407,6 +409,7 @@ export function DocumentsLibrary({
               <span className="text-[15px] font-semibold text-navy"><b className="num">{allPicked.size}</b> مستند محدد</span>
               <span className="text-xs text-ink-3">اضغط على المجلدات أو المستندات لتحديدها</span>
               <div className="ms-auto flex gap-2">
+                {canShare && shareDocs.length > 0 && <ShareDialog key={shareDocs.map((d) => d.id).join()} scope="documents" documents={shareDocs} preselect size="sm" label="مشاركة برابط" />}
                 {canWrite && canMove && allPicked.size > 0 && <MoveDocumentsDialog ids={[...allPicked]} currentClientId="" targets={moveTargets} onDone={stopSelecting} label="جعلها مستندات عميل / موظف" />}
                 {canConvert && pickedDocs.size > 0 && pickedFolders.size === 0 && <ConvertToClientDialog ids={[...allPicked]} companies={companies} onDone={stopSelecting} label="نقل المستندات المحددة إلى ملف عميل جديد" />}
                 {canDelete && (allPicked.size > 0 || pickedFolders.size > 0) && (
@@ -460,7 +463,7 @@ export function DocumentsLibrary({
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={wide ? "بحث موسع: المجلدات والمستندات" : "ابحث باسم مجلد أو عميل"} className={q || searching ? "px-9" : "ps-9"} />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" autoComplete="off" placeholder={wide ? "بحث موسع: المجلدات والمستندات" : "ابحث باسم مجلد أو عميل"} className={q || searching ? "px-9" : "ps-9"} />
             {(searching || nameSearch) && (
               <button type="button" onClick={() => { setQ(""); setType(""); setStatus(""); setTag(""); setWide(false); }} aria-label="مسح البحث" className="absolute end-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 hover:bg-mute-soft"><X className="size-4" /></button>
             )}

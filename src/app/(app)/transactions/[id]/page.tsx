@@ -5,6 +5,7 @@ import { Card, CardHeader, Empty, PageHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { InvoiceNumberDialog } from "@/components/transactions/invoice-number-dialog";
 import { PayDialog } from "@/components/transactions/pay-dialog";
 import { StatusStepper } from "@/components/transactions/status-stepper";
 import { ReceiptButton } from "@/components/transactions/receipt-button";
@@ -137,7 +138,12 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
               ))}
             </ul>
             {t.quote_id && <div className="border-t border-line px-4 py-2.5 text-sm"><Link className="text-navy underline" href={`/quotes/${t.quote_id}`}>هذه المعاملة جاءت من عرض سعر، افتح العرض</Link></div>}
-            {t.invoice_no && <div className="border-t border-line px-4 py-2.5 text-sm text-ink-2">رقم الفاتورة الرسمي: <b className="num">{t.invoice_no}</b></div>}
+            {(t.invoice_no || s.perms.has("txn.write")) && (
+              <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-sm text-ink-2">
+                <span>{t.invoice_no ? <>رقم الفاتورة الرسمي: <b className="num">{t.invoice_no}</b></> : "لم تُصدر فاتورة بعد"}</span>
+                {s.perms.has("txn.write") && <InvoiceNumberDialog txnId={id} current={t.invoice_no ?? null} />}
+              </div>
+            )}
           </Card>
 
           <Card>

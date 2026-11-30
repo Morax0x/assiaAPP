@@ -16,7 +16,7 @@ export type AccountOpt = Opt & { kind: string };
 export type TxnInitial = {
   client_id?: string; title?: string; template_id?: string | null; assignee_id?: string | null;
   govt_fees?: number; office_fee?: number; discount?: number; due_date?: string | null;
-  status?: string; internal_notes?: string | null; txn_date?: string;
+  status?: string; internal_notes?: string | null; txn_date?: string; ref_no?: string;
 };
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
@@ -66,6 +66,9 @@ export function TransactionForm({
           </Field>
           <Field label="عنوان المعاملة (اختياري)" hint="إن تركته فارغاً يُكتب تلقائياً من أول بند" className="sm:col-span-2">
             <Input name="title" defaultValue={initial.title ?? ""} placeholder="مثال: تجديد رخصة شركة النور" />
+          </Field>
+          <Field label="رقم المعاملة (اختياري)" hint={mode === "new" ? "اتركه فارغاً ليُعطى رقماً تلقائياً، أو اكتب رقمك" : "يمكنك تغيير رقم المعاملة"}>
+            <Input name="ref_no" defaultValue={initial.ref_no ?? ""} placeholder="مثال: 1025" maxLength={40} dir="ltr" className="text-start" />
           </Field>
           <Field label="تاريخ المعاملة" hint="اتركه كما هو لتاريخ اليوم، أو غيّره لتسجيل معاملة بتاريخ سابق">
             <DateField name="txn_date" defaultValue={initial.txn_date ?? new Date().toISOString().slice(0, 10)} />

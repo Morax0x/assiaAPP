@@ -46,6 +46,9 @@ export default async function DashboardPage() {
   if (Number(st.urgent_docs) > 0) todo.push({ text: `${st.urgent_docs} مستند منتهٍ أو على وشك الانتهاء ويحتاج تجديداً`, href: "/alerts", tone: "bad" });
   if ((attention?.length ?? 0) > 0) todo.push({ text: `${attention!.length} معاملة متأخرة أو موعد تسليمها قريب`, href: "/transactions", tone: "warn" });
   if (owedTotal > 0) todo.push({ text: `على العملاء مبلغ متبقٍ ${money(owedTotal)} (${owing!.length} معاملة)`, href: "/receivables", tone: "navy" });
+  const { data: dueNotes } = await supabase.from("notes").select("id,visibility,assigned_to,created_by").not("remind_date", "is", null).eq("done", false).lte("remind_date", todayIso);
+  const myDue = (dueNotes ?? []).filter((n) => n.visibility === "public" || n.created_by === s.userId || n.assigned_to === s.userId).length;
+  if (myDue > 0) todo.push({ text: `${myDue} تذكير من ملاحظاتك حان موعده`, href: "/alerts", tone: "warn" });
   const canStart = s.perms.has("clients.write") || s.perms.has("txn.write");
   const steps = [
     { done: (clientCount ?? 0) > 0, text: "أضف أول عميل", href: "/clients/new", show: s.perms.has("clients.write") },
@@ -96,7 +99,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <nav aria-label="الأقسام" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <nav aria-label="الأقسام" className="mb-6 grid grid-cols-2 gap-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-3 xl:grid-cols-6">
         {([
           { href: "/transactions", label: "المعاملات", n: st.in_progress ?? 0, sub: "قيد الإجراء", icon: FileText, c: "#204f89" },
           { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, c: "#166534" },

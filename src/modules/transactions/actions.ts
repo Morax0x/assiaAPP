@@ -14,6 +14,7 @@ const num = (label: string) => z.coerce.number({ message: `${label} غير صا�
 const txnSchema = z.object({
   client_id: z.string().optional(),
   client_name: z.string().max(150).optional(),
+  ref_no: z.string().max(40).optional(),
   title: z.string().optional(),
   assignee_id: z.string().optional(),
   discount: num("الخصم").default(0),
@@ -44,6 +45,7 @@ function parseTxn(fd: FormData) {
   return {
     items,
     clientName: (v.client_name ?? "").trim().replace(/\s+/g, " "),
+    refNo: (v.ref_no ?? "").trim().replace(/\s+/g, ""),
     txnDate: v.txn_date || null,
     row: {
       client_id: v.client_id ?? "", title, assignee_id: emptyToNull(v.assignee_id),
@@ -56,7 +58,7 @@ function parseTxn(fd: FormData) {
 export async function createTransaction(fd: FormData): Promise<Result<{ id: string }>> {
   return safe(async () => {
     const s = await requireAction("txn.write");
-    const { row, items, txnDate, clientName } = parseTxn(fd);
+    const { row, items, txnDate, clientName, refNo } = parseTxn(fd);
     const supabase = await createClient();
     // a typed name: link it to the existing client with that name, otherwise add a new client on the spot
     if (!row.client_id) {
@@ -72,8 +74,8 @@ export async function createTransaction(fd: FormData): Promise<Result<{ id: stri
       }
     }
     const created = txnDate && txnDate !== new Date().toISOString().slice(0, 10) ? { created_at: `${txnDate}T12:00:00Z` } : {};
-    const { data, error } = await supabase.from("transactions").insert({ ...row, ...created, created_by: s.userId }).select("id").single();
-    if (error) throw error;
+    const { data, error } = await supabase.from("transactions").insert({ ...row, ...created, ...(refNo ? { ref_no: refNo } : {}), created_by: s.userId }).select("id").single();
+    if (error) throw (String(error.message).includes("duplicate") ? new Error(`رقم المعاملة ${refNo} مستخدم من قبل`) : error);
     const { error: ie } = await supabase.rpc("set_transaction_items", { p_txn: data.id, p_items: items });
     if (ie) throw ie;
 
@@ -118,16 +120,16 @@ export async function linkTransactionsToClient(clientId: string, ids: string[]):
 export async function updateTransaction(id: string, fd: FormData): Promise<Result> {
   return safe(async () => {
     await requireAction("txn.write");
-    const { row, items, txnDate } = parseTxn(fd);
+    const { row, items, txnDate, refNo } = parseTxn(fd);
     if (!/^[0-9a-f-]{36}$/i.test(row.client_id)) throw new Error("اختر العميل");
     const supabase = await createClient();
-    const patch: Record<string, unknown> = { ...row };
+    const patch: Record<string, unknown> = { ...row, ...(refNo ? { ref_no: refNo } : {}) };
     if (txnDate) {
       const { data: cur } = await supabase.from("transactions").select("created_at").eq("id", id).single();
       if (cur && String(cur.created_at).slice(0, 10) !== txnDate) patch.created_at = `${txnDate}T12:00:00Z`;
     }
     const { error } = await supabase.from("transactions").update(patch).eq("id", id);
-    if (error) throw error;
+    if (error) throw (String(error.message).includes("duplicate") ? new Error(`رقم المعاملة ${refNo} مستخدم من قبل`) : error);
     const { error: ie } = await supabase.rpc("set_transaction_items", { p_txn: id, p_items: items });
     if (ie) throw ie;
     revalidatePath(`/transactions/${id}`);
@@ -214,5 +216,18 @@ export async function getPaymentReceiptUrl(entryId: string): Promise<Result<{ ur
     const { data: path, error } = await supabase.rpc("payment_receipt_path", { p_entry: entryId });
     if (error || !path) throw new Error("لا يوجد إيصال مرفق");
     return { url: await signedDownload(path as string, { seconds: 120 }) };
+  });
+}
+
+/** Pick the official invoice number by hand (must not be used by another invoice). */
+export async function setInvoiceNumber(txnId: string, no: number): Promise<Result> {
+  return safe(async () => {
+    await requireAction("txn.write");
+    if (!Number.isInteger(no) || no < 1) throw new Error("رقم الفاتورة غير صالح");
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("issue_invoice", { p_txn: txnId, p_no: no });
+    if (error) throw error;
+    revalidatePath(`/transactions/${txnId}`);
+    revalidatePath("/invoices");
   });
 }

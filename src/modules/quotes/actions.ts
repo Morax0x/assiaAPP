@@ -12,6 +12,7 @@ const schema = z.object({
   valid_until: z.string().optional(), lang: z.enum(["ar", "en"]).default("ar"),
   discount: z.coerce.number().min(0, "الخصم لا يمكن أن يكون سالباً").default(0),
   notes: z.string().optional(), internal_notes: z.string().optional(),
+  invoice_no: z.string().regex(/^\d{0,9}$/, "رقم الفاتورة أرقام فقط").optional(),
 });
 
 function parse(fd: FormData) {
@@ -23,6 +24,7 @@ function parse(fd: FormData) {
   if (!v.client_id && !(v.client_name && v.client_name.trim().length >= 2)) throw new Error("اختر العميل أو اكتب اسمه");
   return {
     items,
+    invoiceNo: v.invoice_no ? Number(v.invoice_no) : null,
     row: {
       client_id: emptyToNull(v.client_id), client_name: v.client_id ? null : emptyToNull(v.client_name), client_phone: v.client_id ? null : emptyToNull(v.client_phone),
       valid_until: emptyToNull(v.valid_until), lang: v.lang, discount: v.discount, notes: emptyToNull(v.notes), internal_notes: emptyToNull(v.internal_notes),
@@ -55,7 +57,7 @@ export async function createInvoice(fd: FormData): Promise<Result<never>> {
   const r = await safe(async () => {
     await requireAction("invoices.write");
     const s = await requireAction("txn.write");
-    const { row, items } = parse(fd);
+    const { row, items, invoiceNo } = parse(fd);
     const supabase = await createClient();
     const { data, error } = await supabase.from("quotes").insert({ ...row, valid_until: null, internal_notes: row.internal_notes ?? "فاتورة مباشرة", created_by: s.userId }).select("id").single();
     if (error) throw error;
@@ -63,7 +65,7 @@ export async function createInvoice(fd: FormData): Promise<Result<never>> {
     if (ie) throw ie;
     const { data: tid, error: ce } = await supabase.rpc("convert_quote", { p_quote: data.id });
     if (ce) throw ce;
-    const { error: ve } = await supabase.rpc("issue_invoice", { p_txn: tid });
+    const { error: ve } = await supabase.rpc("issue_invoice", invoiceNo ? { p_txn: tid, p_no: invoiceNo } : { p_txn: tid });
     if (ve) throw ve;
     ["/quotes", "/transactions", "/clients", "/dashboard", "/invoices"].forEach((p) => revalidatePath(p));
     return tid as string;

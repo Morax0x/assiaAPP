@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Phone, Plus, Mail, Users } from "lucide-react";
+import { MessageCircle, Phone, Plus, Mail, Pencil, Users } from "lucide-react";
 import { Card, CardHeader, Empty, PageHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
@@ -74,6 +74,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             )}
             <Button asChild variant="outline"><Link href={`/clients/${c.id}/statement`}>كشف حساب</Link></Button>
             {s.perms.has("share.create") && <ShareDialog scope="client_folder" clientId={c.id} phone={c.whatsapp || c.phone} label="مشاركة الملف" />}
+            {s.perms.has("clients.write") && (
+              <ActionDialog trigger={<><Pencil /> تعديل العميل</>} triggerProps={{ variant: "outline" }} title="تعديل بيانات العميل" action={updateClientAction.bind(null, c.id)}>
+                <ClientFields v={c} companies={companies} />
+              </ActionDialog>
+            )}
             {s.perms.has("txn.write") && (
               <Button asChild variant="accent"><Link href={`/transactions/new?client=${c.id}`}><Plus /> معاملة</Link></Button>
             )}
@@ -96,6 +101,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               <div className="flex items-center gap-2"><Phone className="size-4 text-ink-3" strokeWidth={1.75} /><span className="num">{c.phone || "—"}</span></div>
               {parent && <div className="flex items-center gap-2 text-sm"><Users className="size-4 text-ink-3" strokeWidth={1.75} />يتبع شركة: <Link href={`/clients/${parent.id}`} className="font-medium text-navy hover:underline">{parent.name}</Link></div>}
               <div className="flex items-center gap-2"><Mail className="size-4 text-ink-3" strokeWidth={1.75} /><span dir="ltr">{c.email || "—"}</span></div>
+              {([["رقم الهوية", c.id_number], ["الجنسية", c.nationality], ["رقم الرخصة", c.license_no], ["الشخص المسؤول", c.contact_person], ["العنوان", c.address]] as [string, string | null][]).filter(([, x]) => x).map(([l, x]) => (
+                <div key={l} className="flex items-start justify-between gap-3"><dt className="shrink-0 text-ink-3">{l}</dt><dd className="min-w-0 text-end font-medium" dir="auto">{x}</dd></div>
+              ))}
               {c.notes && <p className="rounded-md bg-bg p-2.5 text-xs text-ink-2 whitespace-pre-wrap">{c.notes}</p>}
             </dl>
           </Card>

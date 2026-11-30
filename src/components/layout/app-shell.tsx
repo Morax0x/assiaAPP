@@ -9,6 +9,7 @@ import {
 import { GROUPS, NAV, type NavItem } from "@/components/layout/nav";
 import { Brand, LogoMark } from "@/components/layout/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { RouteProgress } from "@/components/layout/route-progress";
 import { DisplayMenuButton, TopbarDisplay } from "@/components/layout/theme-controls";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/modules/auth/actions";
@@ -37,8 +38,10 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
               {list.map((n) => {
                 const active = isActive(path, n.href);
                 return (
+                  <React.Fragment key={n.href}>
+                  {g.key === "tools" && n.href === "/settings" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
                   <Link
-                    key={n.href} href={n.href} title={collapsed ? n.label : undefined}
+                    href={n.href} title={collapsed ? n.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative flex min-h-11 items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug transition-colors",
@@ -53,9 +56,10 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                       <span className="rounded-full bg-orange px-2 text-xs font-semibold leading-5 text-white num">{alertCount}</span>
                     )}
                   </Link>
+                  </React.Fragment>
                 );
               })}
-              {g.key === "tools" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
+              {g.key === "tools" && !list.some((n) => n.href === "/settings") && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-ink", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
             </div>
           </div>
         );
@@ -111,18 +115,20 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         </div>
         <nav className="flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} collapsed={collapsed} alertCount={alertCount} /></nav>
         <div className="border-t border-side-line p-2.5">
-          <div className={cn("mb-1.5 flex items-center gap-2.5 rounded-ctl bg-bg p-2", collapsed && "justify-center bg-transparent p-0")}>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-orange text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
+          <div className={cn("mb-1.5 flex items-center gap-1 rounded-ctl bg-bg p-1.5", collapsed && "justify-center bg-transparent p-0")}>
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 p-1", collapsed && "flex-none")}>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange to-[#ff8a5c] text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
+              {!collapsed && (
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[13px] font-semibold text-ink">{user.name}</span>
+                  <span className="block truncate text-[11px] text-side-mute">{user.role}</span>
+                </span>
+              )}
+            </div>
             {!collapsed && (
-              <>
-                <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-[13px] font-semibold text-ink">{user.name}</div>
-                  <div className="truncate text-[11px] text-side-mute">{user.role}</div>
-                </div>
-                <form action={signOut}>
-                  <button className="rounded-md p-2 text-side-mute hover:bg-side-hover hover:text-ink" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
-                </form>
-              </>
+              <form action={signOut}>
+                <button className="rounded-md p-2 text-side-mute hover:bg-surface hover:text-ink" aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut className="size-4" strokeWidth={1.75} /></button>
+              </form>
             )}
           </div>
           <button
@@ -170,8 +176,8 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
       {/* Mobile drawer */}
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawer(false)} />
-          <div className="absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-side safe-t">
+          <div className="dlg-overlay absolute inset-0 bg-ink/45" data-state="open" onClick={() => setDrawer(false)} />
+          <div className="drawer-in absolute start-0 top-0 flex h-dvh max-h-dvh w-72 max-w-[85vw] flex-col overflow-hidden bg-side safe-t">
             <div className="flex h-16 items-center justify-between px-4">
               <div onClick={() => setDrawer(false)}><Brand /></div>
               <button onClick={() => setDrawer(false)} className="rounded-md p-1.5 text-side-ink hover:bg-side-hover" aria-label="إغلاق">
@@ -181,9 +187,9 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2"><NavGroups items={items} path={path} alertCount={alertCount} /></nav>
             <div className="shrink-0 border-t border-side-line p-3 safe-b">
               <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-sm font-medium text-ink">{user.name}</div>
-                  <div className="truncate text-xs text-side-mute">{user.role}</div>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 leading-tight">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange to-[#ff8a5c] text-sm font-bold text-white">{user.name.trim().charAt(0)}</span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-medium text-ink">{user.name}</span><span className="block truncate text-xs text-side-mute">{user.role}</span></span>
                 </div>
                 <form action={signOut}>
                   <button className="flex h-10 items-center justify-center gap-2 rounded-ctl border border-side-line px-3 text-sm text-side-ink hover:bg-side-hover" aria-label="تسجيل الخروج">
@@ -218,8 +224,8 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
           {fab && <div className="fixed inset-0 z-30 bg-ink/30" onClick={() => setFab(false)} />}
           <div className="fixed end-4 z-40 flex flex-col items-end gap-2" style={{ bottom: "calc(env(safe-area-inset-bottom) + 72px)" }}>
             {fab &&
-              quick.map((q) => (
-                <Link key={q.href} href={q.href} className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface ps-4 pe-3 text-sm shadow-sm">
+              quick.map((q, i) => (
+                <Link key={q.href} href={q.href} className="fab-pop flex h-11 items-center gap-2 rounded-full border border-line bg-surface ps-4 pe-3 text-sm shadow-md" style={{ animationDelay: `${i * 40}ms` }}>
                   {q.label}
                   <q.icon className="size-4 text-navy" strokeWidth={1.75} />
                 </Link>
@@ -235,6 +241,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
         </div>
       )}
 
+      <RouteProgress />
       <CommandPalette open={palette} onOpenChange={setPalette} />
     </div>
   );
