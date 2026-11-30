@@ -47,6 +47,12 @@ async function init() {
     await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "demo_seed.sql"), "utf8"));
   }
 
+  // idempotent upgrades so an existing demo database keeps working after new migrations
+  await db.exec(`
+    alter table ledger_entries add column if not exists dashboard_hidden boolean not null default false;
+    alter table user_pins add column if not exists pin_len smallint;
+  `).catch(() => {});
+
   const fkRows = await db.query<{ table_name: string; column_name: string; foreign_table: string }>(`
     select tc.table_name, kcu.column_name, ccu.table_name as foreign_table
     from information_schema.table_constraints tc

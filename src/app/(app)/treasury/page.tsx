@@ -19,10 +19,17 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
     supabase.from("account_balances").select("*").order("kind"),
     supabase.from("expense_categories").select("id,name").eq("is_active", true).order("name"),
     supabase.from("ledger_entries")
-      .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
+      .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,dashboard_hidden,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
       .order("occurred_at", { ascending: false }).limit(500),
     supabase.from("reconciliations").select("id,system_balance,actual_balance,difference,reconciled_at,note,accounts(name),profiles(full_name)").order("reconciled_at", { ascending: false }).limit(30),
   ]);
+  // before the "hidden" column exists (older database) load the list without it
+  let entryRows = entries;
+  if (!entryRows) {
+    entryRows = (await supabase.from("ledger_entries")
+      .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
+      .order("occurred_at", { ascending: false }).limit(500)).data as typeof entries;
+  }
   const accounts = (bal ?? []).map((b) => ({ id: b.account_id as string, name: b.name as string, kind: b.kind as string, balance: Number(b.balance) }));
   const canWrite = s.perms.has("treasury.write");
   const ICON = { cash: Banknote, bank: CreditCard, other: Landmark } as const;
@@ -54,7 +61,7 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
-      <LedgerList rows={(entries ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={cats ?? []} canWrite={canWrite} />
+      <LedgerList isOwner={s.profile.role === "owner"} rows={(entryRows ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={cats ?? []} canWrite={canWrite} />
       <Card className="mt-5">
         <div className="border-b border-line px-4 py-3 text-base font-semibold">سجل جرد الصندوق</div>
         {!(recs?.length) ? (

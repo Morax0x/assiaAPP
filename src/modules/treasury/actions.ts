@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAction } from "@/lib/auth";
 import { safe, formObj, emptyToNull, type Result } from "@/lib/action";
+import { logActivity } from "@/lib/activity";
 
 const expenseSchema = z.object({
   amount: z.coerce.number().positive("المبلغ يجب أن يكون أكبر من صفر"),
@@ -150,6 +151,20 @@ export async function voidEntry(id: string): Promise<Result> {
     done();
   });
 }
+
+/** Owner only: take a movement off the home page list (or put it back). Never changes balances or the books. */
+async function setDashboardHidden(id: string, hidden: boolean): Promise<Result> {
+  return safe(async () => {
+    const s = await requireAction("treasury.view");
+    if (s.profile.role !== "owner") throw new Error("هذا الإجراء لصاحب العمل فقط");
+    const { error } = await createAdminClient().from("ledger_entries").update({ dashboard_hidden: hidden }).eq("id", id);
+    if (error) throw new Error("تعذر التنفيذ");
+    await logActivity(s.userId, hidden ? "dashboard_hide" : "dashboard_show", "ledger_entries", { entityId: id });
+    done();
+  });
+}
+export async function hideFromDashboard(id: string): Promise<Result> { return setDashboardHidden(id, true); }
+export async function showOnDashboard(id: string): Promise<Result> { return setDashboardHidden(id, false); }
 
 export async function saveAccount(fd: FormData): Promise<Result> {
   return safe(async () => {

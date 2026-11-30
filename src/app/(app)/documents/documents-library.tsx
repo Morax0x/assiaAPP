@@ -66,8 +66,8 @@ function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel }:
 }
 
 export function DocumentsLibrary({
-  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ, canShare,
-}: { initialQ?: string; canShare?: boolean; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
+  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ, initialOpen, canShare,
+}: { initialQ?: string; initialOpen?: { clientId: string; dirs: string[] }; canShare?: boolean; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
   const [q, setQ] = React.useState(initialQ ?? "");
   const [type, setType] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -131,6 +131,13 @@ export function DocumentsLibrary({
     const base = parent ? [`k:${parent.kind}`, `c:${parent.id}`, "e", `c:${c.id}`] : [`k:${c.kind}`, `c:${c.id}`];
     return [...base, ...dirs.map((d) => `d:${d}`)];
   }, [clientById]);
+  // arriving from search: open that folder straight away
+  React.useEffect(() => {
+    if (!initialOpen) return;
+    const l = locFor(initialOpen.clientId, initialOpen.dirs);
+    if (l.length) setLoc(l);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const folderHits = React.useMemo(() => {
     if (!nameSearch) return [];
     const t = norm(q.trim());

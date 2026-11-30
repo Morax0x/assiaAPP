@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { BellPlus, Check, RotateCcw, Trash2 } from "lucide-react";
+import { BellPlus, Check, ChevronDown, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ActionDialog } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export type ReminderRow = { id: string; title: string; note: string | null; remi
 export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [open, setOpen] = React.useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
   async function run(id: string, fn: () => Promise<{ ok: boolean; error?: string }>) {
@@ -26,11 +27,15 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
     router.refresh();
   }
   const left = (d: string) => Math.round((new Date(d + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / 86400000);
+  // only what is late or close shows by default; the rest waits in a folded list so it does not bury the document alerts
+  const near = rows.filter((r) => !r.done && left(r.remind_date) <= 3);
+  const rest = rows.filter((r) => !near.includes(r));
+  const shown = open ? [...near, ...rest] : near;
 
   return (
     <Card>
       <CardHeader
-        title="تذكيراتي"
+        title={`تذكيراتي${rows.length ? ` (${rows.length})` : ""}`}
         action={
           <ActionDialog trigger={<><BellPlus /> إضافة تذكير</>} title="تذكير جديد" description="اكتب أي تذكير تريده وحدّد تاريخه، ولا يشترط أن يكون مرتبطاً بمستند." action={createReminder} submitLabel="حفظ التذكير" triggerProps={{ size: "sm" }}>
             <Field label="نص التذكير">
@@ -48,8 +53,10 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
       {rows.length === 0 ? (
         <p className="p-4 text-sm text-ink-3">لا توجد تذكيرات. اضغط «إضافة تذكير» لكتابة تذكير جديد.</p>
       ) : (
+        <>
+        {near.length === 0 && !open && <p className="px-5 pb-2 text-sm text-ink-3">لا يوجد تذكير متأخر أو يقترب موعده.</p>}
         <ul className="divide-y divide-line">
-          {rows.map((r) => {
+          {shown.map((r) => {
             const d = left(r.remind_date);
             return (
               <li key={r.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", r.done && "opacity-60")}>
@@ -68,6 +75,13 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
             );
           })}
         </ul>
+        {rest.length > 0 && (
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-ink-2 transition-colors hover:bg-bg hover:text-navy">
+            <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+            {open ? "طي التذكيرات" : `عرض باقي التذكيرات (${rest.length})`}
+          </button>
+        )}
+        </>
       )}
     </Card>
   );

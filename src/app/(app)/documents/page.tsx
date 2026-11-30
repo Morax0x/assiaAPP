@@ -8,8 +8,8 @@ import { DocumentsLibrary, type LibDoc } from "./documents-library";
 
 export const metadata = { title: "المستندات" };
 
-export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q: initialQ } = await searchParams;
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string; d?: string }> }) {
+  const { q: initialQ, c: openClient, d: openDirs } = await searchParams;
   const s = await requirePage();
   const supabase = await createClient();
   const [{ data }, { data: types }, { data: os }, { data: allClients }, { data: folderRows }] = await Promise.all([
@@ -36,7 +36,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         description={`${docs.length} مستند — كل ملفات العملاء والمعاملات في مكان واحد`}
         actions={s.perms.has("docs.write") && <>{s.perms.has("docs.import") && <Button asChild variant="outline"><Link href="/documents/import"><FolderUp /> رفع مجلد كامل</Link></Button>}<Button asChild><Link href="/documents/new"><Upload /> رفع مستندات</Link></Button></>}
       />
-      <DocumentsLibrary initialQ={initialQ} canShare={s.perms.has("share.create")} docs={docs} types={types ?? []} critical={os?.critical_days ?? 14} canWrite={s.perms.has("docs.write")} canMove={s.perms.has("docs.move")} canDelete={s.perms.has("docs.delete")} canDeleteClients={s.perms.has("docs.delete") && s.perms.has("clients.delete")} canConvert={s.perms.has("clients.write") && s.perms.has("docs.move")} canOpen={s.perms.has("docs.open")} canCreateClient={s.perms.has("clients.write")} folderRows={(folderRows ?? []) as { client_id: string; path: string }[]} moveTargets={(allClients ?? []).map((c) => ({ id: c.id as string, name: c.name as string, kind: c.kind as string, parent_id: (c.parent_id ?? null) as string | null }))} />
+      <DocumentsLibrary initialQ={initialQ} initialOpen={openClient ? { clientId: openClient, dirs: (openDirs ?? "").split("/").map((x) => x.trim()).filter(Boolean) } : undefined} canShare={s.perms.has("share.create")} docs={docs} types={types ?? []} critical={os?.critical_days ?? 14} canWrite={s.perms.has("docs.write")} canMove={s.perms.has("docs.move")} canDelete={s.perms.has("docs.delete")} canDeleteClients={s.perms.has("docs.delete") && s.perms.has("clients.delete")} canConvert={s.perms.has("clients.write") && s.perms.has("docs.move")} canOpen={s.perms.has("docs.open")} canCreateClient={s.perms.has("clients.write")} folderRows={(folderRows ?? []) as { client_id: string; path: string }[]} moveTargets={(allClients ?? []).map((c) => ({ id: c.id as string, name: c.name as string, kind: c.kind as string, parent_id: (c.parent_id ?? null) as string | null }))} />
     </>
   );
 }

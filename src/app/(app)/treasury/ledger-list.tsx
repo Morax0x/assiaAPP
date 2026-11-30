@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, Ban, Paperclip, ArrowLeftRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Ban, Eye, Paperclip, ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { Card, Empty } from "@/components/ui/card";
 import { Select } from "@/components/ui/form";
@@ -10,19 +10,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EditExpenseDialog } from "@/components/treasury/treasury-dialogs";
-import { getReceiptUrl, voidEntry } from "@/modules/treasury/actions";
+import { getReceiptUrl, showOnDashboard, voidEntry } from "@/modules/treasury/actions";
 import { LEDGER_KIND_LABEL, METHOD_LABEL } from "@/lib/permissions";
 import { fmtDateTime, money } from "@/lib/utils";
 
 export type LedgerRow = {
   id: string; account_id: string; category_id: string | null; direction: "in" | "out"; kind: string; amount: number; method: string | null;
   occurred_at: string; description: string | null; receipt_path: string | null; voided_at: string | null;
-  reference_no: string | null; paid_by: string | null;
+  reference_no: string | null; paid_by: string | null; dashboard_hidden?: boolean;
   accounts: { name: string } | null; expense_categories: { name: string } | null; transactions: { id: string; ref_no: string; title: string } | null;
   clients: { id: string; name: string } | null; profiles: { full_name: string } | null;
 };
 
-export function LedgerList({ rows, accounts, categories, canWrite }: { rows: LedgerRow[]; accounts: { id: string; name: string }[]; categories: { id: string; name: string }[]; canWrite: boolean }) {
+export function LedgerList({ rows, accounts, categories, canWrite, isOwner = false }: { rows: LedgerRow[]; accounts: { id: string; name: string }[]; categories: { id: string; name: string }[]; canWrite: boolean; isOwner?: boolean }) {
   const router = useRouter();
   const [acc, setAcc] = React.useState("");
   const [kind, setKind] = React.useState("");
@@ -61,6 +61,7 @@ export function LedgerList({ rows, accounts, categories, canWrite }: { rows: Led
                     <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       <span className={r.voided_at ? "line-through" : ""}>{label}</span>
                       {r.voided_at && <Badge tone="mute">ملغاة</Badge>}
+                      {isOwner && r.dashboard_hidden && !r.voided_at && <Badge tone="mute">مخفية من الرئيسية</Badge>}
                     </div>
                     <div className="truncate text-xs text-ink-3">
                       <span className="num">{fmtDateTime(r.occurred_at)}</span> · {r.accounts?.name}{r.method ? ` · ${METHOD_LABEL[r.method]}` : ""}
@@ -73,6 +74,9 @@ export function LedgerList({ rows, accounts, categories, canWrite }: { rows: Led
                     </div>
                   </div>
                   <span className={`text-sm font-semibold num ${r.kind === "transfer" ? "" : isIn ? "text-ok" : "text-bad"}`}>{isIn ? "+" : "−"}{money(r.amount)}</span>
+                  {isOwner && r.dashboard_hidden && !r.voided_at && (
+                    <Button size="icon" variant="ghost" title="إظهار في الرئيسية" aria-label="إظهار في الرئيسية" onClick={async () => { const x = await showOnDashboard(r.id); if (!x.ok) { toast.error(x.error); return; } toast.success("ستظهر في الرئيسية من جديد"); router.refresh(); }}><Eye /></Button>
+                  )}
                   {r.receipt_path && <Button size="icon" variant="ghost" onClick={() => receipt(r.id)} aria-label="الإيصال"><Paperclip /></Button>}
                   {canWrite && !r.voided_at && r.kind === "expense" && (
                     <EditExpenseDialog

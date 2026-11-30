@@ -31,7 +31,7 @@ export async function searchAll(q: string, wide = false): Promise<SearchHit[]> {
     if (folders.has(key)) return;
     const cn = (r as unknown as { clients: { name: string } | null }).clients?.name;
     const leaf = folder[folder.length - 1];
-    folders.set(key, { type: "folder", id: key, title: leaf, sub: [cn, folder.slice(0, -1).join(" › ")].filter(Boolean).join(" · ") || undefined, href: `/documents?q=${encodeURIComponent(leaf)}` });
+    folders.set(key, { type: "folder", id: key, title: leaf, sub: [cn, folder.slice(0, -1).join(" › ")].filter(Boolean).join(" · ") || undefined, href: `/documents?c=${r.client_id}&d=${encodeURIComponent(folder.join("/"))}` });
   });
   hits.push(...[...folders.values()].slice(0, 8));
   if (wide) {

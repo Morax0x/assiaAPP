@@ -2,6 +2,7 @@
 import * as React from "react";
 import { ChevronDown, ListPlus, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/form";
+import { DateField } from "@/components/ui/date-field";
 import { money } from "@/lib/utils";
 
 export type ServiceOpt = {
@@ -127,6 +128,11 @@ export function ItemsEditor({
               </label>
               <label className="space-y-1"><span className="text-xs text-ink-3">أتعاب المكتب</span>
                 <Input type="number" min="0" step="0.01" value={r.fee_unit} onChange={(e) => patch(r.key, { fee_unit: e.target.value })} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
+              </label>
+            </div>
+            <div className="mt-2 ps-8">
+              <label className="block space-y-1 sm:max-w-[16rem]"><span className="text-xs text-ink-3">تاريخ هذا البند (اتركه فارغاً ليكون تاريخ المعاملة)</span>
+                <DateField value={r.item_date} onChange={(iso) => patch(r.key, { item_date: iso })} ariaLabel="تاريخ البند" />
               </label>
             </div>
             <div className="mt-2 flex items-center justify-between ps-8">

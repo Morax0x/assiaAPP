@@ -8,6 +8,7 @@ import { requirePage } from "@/lib/auth";
 import { BUCKET_LABEL, LEDGER_KIND_LABEL, TXN_STATUS_LABEL } from "@/lib/permissions";
 import { daysLabel, fmtDate, fmtDateTime, money } from "@/lib/utils";
 import { ownerName } from "@/lib/owner";
+import { LedgerHideButton } from "./ledger-hide-button";
 import { CashflowChart } from "./cashflow-chart";
 
 export const metadata = { title: "لوحة التحكم" };
@@ -27,12 +28,18 @@ export default async function DashboardPage() {
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,total,created_at").order("created_at", { ascending: false }).limit(5),
     canReports ? supabase.rpc("monthly_summary", { p_months: 6 }) : Promise.resolve({ data: null }),
     canTreasury
-      ? supabase.from("ledger_entries").select("id,direction,kind,amount,occurred_at,description,accounts(name),expense_categories(name)").is("voided_at", null).order("occurred_at", { ascending: false }).limit(5)
+      ? supabase.from("ledger_entries").select("id,direction,kind,amount,occurred_at,description,accounts(name),expense_categories(name)").is("voided_at", null).eq("dashboard_hidden", false).order("occurred_at", { ascending: false }).limit(5)
       : Promise.resolve({ data: null }),
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,due_date,remaining")
       .in("status", ["new", "in_progress", "awaiting_docs"]).not("due_date", "is", null).lte("due_date", soon).order("due_date").limit(5),
   ]);
   const st = (stats ?? {}) as Stats;
+  const isOwner = s.profile.role === "owner";
+  // before the "hidden" column exists (older database) fall back to the plain list
+  let ledgerRows = ledger.data;
+  if (canTreasury && "error" in ledger && ledger.error) {
+    ledgerRows = (await supabase.from("ledger_entries").select("id,direction,kind,amount,occurred_at,description,accounts(name),expense_categories(name)").is("voided_at", null).order("occurred_at", { ascending: false }).limit(5)).data;
+  }
   // the right owner name for each expiring document (its sub-folder if any), same as the alerts page
   const { data: alertDocs } = alerts?.length ? await supabase.from("documents").select("id,folder").in("id", alerts.map((a) => a.id)) : { data: [] as { id: string; folder: string | null }[] };
   const folderOf = new Map((alertDocs ?? []).map((d) => [d.id as string, (d.folder as string | null) ?? ""]));
@@ -299,10 +306,10 @@ export default async function DashboardPage() {
         {canTreasury && (
           <Card className="lg:col-span-12">
             <CardHeader title="آخر حركات الخزينة" action={<Button asChild variant="ghost" size="sm"><Link href="/treasury">عرض الكل <ArrowLeft /></Link></Button>} />
-            {!ledger.data?.length ? <Empty title="لا توجد حركات" /> : (
+            {!ledgerRows?.length ? <Empty title="لا توجد حركات" /> : (
               <ul className="px-3 pb-3">
-                {(ledger.data as unknown as { id: string; direction: string; kind: string; amount: number; occurred_at: string; accounts: { name: string } | null; expense_categories: { name: string } | null }[]).map((l) => (
-                  <li key={l.id} className="flex items-center gap-4 rounded-xl px-3 py-3 text-sm transition-colors hover:bg-bg">
+                {(ledgerRows as unknown as { id: string; direction: string; kind: string; amount: number; occurred_at: string; accounts: { name: string } | null; expense_categories: { name: string } | null }[]).map((l) => (
+                  <li key={l.id} className="group flex items-center gap-4 rounded-xl px-3 py-3 text-sm transition-colors hover:bg-bg">
                     <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${l.kind === "transfer" ? "bg-mute-soft text-ink-2" : l.direction === "in" ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}>
                       <Banknote className="size-[18px]" strokeWidth={1.7} />
                     </span>
@@ -311,6 +318,7 @@ export default async function DashboardPage() {
                       <div className="truncate text-xs text-ink-3">{l.accounts?.name} · <span className="num">{fmtDateTime(l.occurred_at)}</span></div>
                     </div>
                     <span className={`text-[15px] font-semibold num ${l.kind === "transfer" ? "" : l.direction === "in" ? "text-ok" : "text-bad"}`}>{l.direction === "in" ? "+" : "−"}{money(l.amount)}</span>
+                    {isOwner && <LedgerHideButton id={l.id} />}
                   </li>
                 ))}
               </ul>

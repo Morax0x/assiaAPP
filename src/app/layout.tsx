@@ -23,7 +23,15 @@ export const metadata: Metadata = {
     images: [{ url: "/logo.png", width: 600, height: 625, alt: "آسيا" }],
   },
   applicationName: "آسيا",
-  icons: { apple: [{ url: "/icons/180?maskable=1", sizes: "180x180", type: "image/png" }] },
+  icons: {
+    icon: [
+      { url: "/icons/48", sizes: "48x48", type: "image/png" },
+      { url: "/icons/192", sizes: "192x192", type: "image/png" },
+      { url: "/icons/512", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: [{ url: "/icons/48", type: "image/png" }],
+    apple: [{ url: "/icons/180?maskable=1", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: { capable: true, title: "آسيا", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
