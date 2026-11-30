@@ -81,8 +81,8 @@ export async function listPeople(token: string): Promise<Person[] | null> {
   if (!(await linkIsValid(token))) return null;
   const admin = createAdminClient();
   const { data: people } = await admin.from("profiles").select("id,full_name").neq("role", "owner").eq("is_active", true).is("archived_at", null).order("full_name");
-  let { data: pins, error: pe } = await admin.from("user_pins").select("user_id,pin_len");
-  if (pe) ({ data: pins } = await admin.from("user_pins").select("user_id"));   // before the length column exists
+  const withLen = await admin.from("user_pins").select("user_id,pin_len");
+  const pins = withLen.error ? (await admin.from("user_pins").select("user_id")).data : withLen.data;   // before the length column exists
   const len = new Map((pins ?? []).map((p) => [p.user_id as string, (p as { pin_len?: number | null }).pin_len ?? null]));
   return (people ?? []).map((p) => ({ id: p.id as string, name: p.full_name as string, hasPin: len.has(p.id as string), pinLen: len.get(p.id as string) ?? null }));
 }
