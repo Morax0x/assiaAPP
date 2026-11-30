@@ -128,7 +128,7 @@ export default async function DashboardPage() {
             <span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
             {canTreasury && <Link href="/treasury" className="inline-flex items-center gap-1 text-white/65 transition-colors hover:text-white">الصندوق <ArrowLeft className="size-3.5" /></Link>}
           </div>
-          <div className="mt-5 whitespace-nowrap text-[2.1rem] font-semibold leading-none tracking-tight num sm:text-[2.5rem] md:text-[3.1rem]">{money(liquid ?? owedTotal)}</div>
+          <div className="mt-5 whitespace-nowrap text-[clamp(1.7rem,2.6vw,3.1rem)] font-semibold leading-none tracking-tight num">{money(liquid ?? owedTotal)}</div>
 
           {liquid !== null && (
             <div className="mt-8">
