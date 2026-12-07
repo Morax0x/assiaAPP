@@ -9,7 +9,8 @@ const g = globalThis as G;
 export function pool() {
   g.__pgPool ??= new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: Number(process.env.PG_POOL_MAX || 8),
+    max: Number(process.env.PG_POOL_MAX || 5),
+    idleTimeoutMillis: 20_000,
     ssl: process.env.PGSSL === "1" ? { rejectUnauthorized: false } : undefined,
   });
   return g.__pgPool;

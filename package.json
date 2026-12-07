@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
-    "start": "node scripts/db-setup.mjs && next start -p ${PORT:-3000}",
+    "start": "node scripts/db-setup.mjs && node --max-old-space-size=${NODE_HEAP_MB:-448} node_modules/next/dist/bin/next start -p ${PORT:-3000}",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "demo": "node scripts/demo.mjs",
