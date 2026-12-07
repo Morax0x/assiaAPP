@@ -1,5 +1,5 @@
 import "server-only";
-import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPg } from "@/lib/mode";
@@ -95,4 +95,16 @@ export async function deleteStoredFiles(keys: string[]): Promise<number> {
     for (let i = 0; i < list.length; i += 100) await createAdminClient().storage.from("vault").remove(list.slice(i, i + 100));
   }
   return list.length;
+}
+
+/** Makes a second stored copy of a file (so copying a document never shares one file between two records). Returns the new key. */
+export async function copyStoredFile(from: string, to: string): Promise<string> {
+  if (process.env.DEMO_MODE === "1") return from; // demo files are placeholders
+  if (storageMode() === "s3") {
+    await s3().send(new CopyObjectCommand({ Bucket: env().bucket, Key: to, CopySource: `${env().bucket}/${from.split("/").map(encodeURIComponent).join("/")}` }));
+  } else if (!isPg()) {
+    const { error } = await createAdminClient().storage.from("vault").copy(from, to);
+    if (error) throw new Error("تعذر نسخ الملف");
+  } else throw new Error("تخزين الملفات غير مضبوط");
+  return to;
 }

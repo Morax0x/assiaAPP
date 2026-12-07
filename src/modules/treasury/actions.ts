@@ -171,14 +171,14 @@ export async function saveAccount(fd: FormData): Promise<Result> {
     await requireAction("settings.manage");
     const v = z.object({
       id: z.string().optional(), name: z.string().min(2, "الاسم مطلوب"),
-      kind: z.enum(["cash", "bank", "other"]), opening_balance: z.coerce.number().default(0),
+      kind: z.enum(["cash", "bank", "other"]), opening_balance: z.coerce.number().default(0), is_external: z.string().optional(),
     }).parse(formObj(fd));
     const supabase = await createClient();
     if (v.id) {
-      const { error } = await supabase.from("accounts").update({ name: v.name }).eq("id", v.id);
+      const { error } = await supabase.from("accounts").update({ name: v.name, is_external: v.is_external === "on" }).eq("id", v.id);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from("accounts").insert({ name: v.name, kind: v.kind, opening_balance: v.opening_balance });
+      const { error } = await supabase.from("accounts").insert({ name: v.name, kind: v.is_external === "on" ? "other" : v.kind, opening_balance: v.opening_balance, is_external: v.is_external === "on" });
       if (error) throw error;
     }
     done();

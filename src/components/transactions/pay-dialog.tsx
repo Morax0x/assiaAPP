@@ -8,7 +8,7 @@ import { ReceiptAttach } from "@/components/ui/receipt-attach";
 import { METHOD_LABEL } from "@/lib/permissions";
 import type { Result } from "@/lib/action";
 
-type Acc = { id: string; name: string; kind: string };
+type Acc = { id: string; name: string; kind: string; is_external?: boolean };
 
 const REF_LABEL: Record<string, string> = {
   bank_transfer: "رقم الحوالة / المرجع البنكي",
@@ -27,7 +27,7 @@ export function PayDialog({
   /** When given, the dialog edits an existing payment */
   initial?: { amount: number; occurred_at: string; method: string; account_id: string | null; reference_no: string | null; paid_by: string | null; note: string | null };
 }) {
-  const [acc, setAcc] = React.useState(initial?.account_id ?? accounts[0]?.id ?? "");
+  const [acc, setAcc] = React.useState(initial?.account_id ?? (accounts.find((a) => !a.is_external) ?? accounts[0])?.id ?? "");
   const [method, setMethod] = React.useState(initial?.method ?? (accounts[0]?.kind === "bank" ? "bank_card" : "cash"));
   const today = new Date().toISOString().slice(0, 10);
   const needsRef = method !== "cash";
@@ -45,13 +45,13 @@ export function PayDialog({
           <DateField name="occurred_at" required defaultValue={initial?.occurred_at ?? today} max={today} />
         </Field>
         <Field label="طريقة الدفع">
-          <Select name="method" value={method} onChange={(e) => { const m = e.target.value; setMethod(m); const want = m === "cash" ? "cash" : "bank"; const a = accounts.find((x) => x.kind === want); if (a) setAcc(a.id); }}>
+          <Select name="method" value={method} onChange={(e) => { const m = e.target.value; setMethod(m); const want = m === "cash" ? "cash" : "bank"; const a = accounts.find((x) => x.kind === want && !x.is_external); if (a) setAcc(a.id); }}>
             {Object.entries(METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </Field>
-        <Field label="دخل في أي حساب؟">
+        <Field label="دخل في أي حساب؟" hint={accounts.find((a) => a.id === acc)?.is_external ? "هذا الحساب خارج المكتب: يُسجَّل المبلغ على المعاملة لكنه لا يدخل كاش المكتب ولا البطاقة" : undefined}>
           <Select name="account_id" value={acc} onChange={(e) => { setAcc(e.target.value); setMethod(accounts.find((a) => a.id === e.target.value)?.kind === "bank" ? "bank_card" : "cash"); }} required>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " (خارج المكتب)" : ""}</option>)}
           </Select>
         </Field>
         <Field label={REF_LABEL[method] ?? "رقم المرجع"} hint={method === "bank_transfer" ? "الرقم الموجود في إشعار الحوالة" : undefined}>

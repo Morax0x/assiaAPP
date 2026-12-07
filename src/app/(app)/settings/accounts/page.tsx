@@ -28,6 +28,7 @@ export default async function AccountsSettings() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="اسم الحساب"><Input name="name" required /></Field>
                 <Field label="النوع"><Select name="kind" defaultValue="bank"><option value="cash">كاش</option><option value="bank">بنك / بطاقة</option><option value="other">أخرى</option></Select></Field>
+                <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="is_external"  className="mt-1 size-4" /><span><b>حساب خارج المكتب</b> (مثل حساب المدير)<br /><span className="text-xs text-ink-3">تُسجَّل فيه الدفعات على المعاملات لكنها لا تدخل كاش المكتب ولا البطاقة ولا صافي التقارير.</span></span></label>
                 <Field label="الرصيد الافتتاحي" hint="لا يمكن تعديله لاحقاً، استخدم الجرد للتسوية" className="sm:col-span-2"><Input name="opening_balance" type="number" step="0.01" defaultValue="0" dir="ltr" className="text-start" /></Field>
               </div>
             </ActionDialog>
@@ -37,11 +38,12 @@ export default async function AccountsSettings() {
           {(accounts ?? []).map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <span className="flex-1 font-medium">{a.name}</span>
-              <Badge tone="navy">{KIND[a.kind as keyof typeof KIND]}</Badge>
+              {a.is_external ? <Badge tone="warn">خارج المكتب</Badge> : <Badge tone="navy">{KIND[a.kind as keyof typeof KIND]}</Badge>}
               <span className="text-xs text-ink-3">افتتاحي <span className="num">{money(a.opening_balance)}</span></span>
               <ActionDialog title="تعديل الحساب" trigger={<Pencil />} triggerProps={{ size: "icon", variant: "ghost" }} action={saveAccount}>
                 <input type="hidden" name="id" value={a.id} /><input type="hidden" name="kind" value={a.kind} />
                 <Field label="اسم الحساب"><Input name="name" defaultValue={a.name} required /></Field>
+                <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="is_external" defaultChecked={a.is_external} className="mt-1 size-4" /><span><b>حساب خارج المكتب</b> (مثل حساب المدير)<br /><span className="text-xs text-ink-3">تُسجَّل فيه الدفعات على المعاملات لكنها لا تدخل كاش المكتب ولا البطاقة ولا صافي التقارير.</span></span></label>
               </ActionDialog>
             </li>
           ))}

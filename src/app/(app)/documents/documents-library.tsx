@@ -1,19 +1,22 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Building2, Check, ChevronLeft, ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, Search, Handshake, LayoutGrid, List as ListIcon, SlidersHorizontal, Table2, Trash2, User, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Building2, Check, Copy, Download, ExternalLink, FolderPlus, Pencil, RefreshCw, Scissors, ClipboardPaste, Upload, MousePointerClick, ChevronLeft, ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, Search, Handshake, LayoutGrid, List as ListIcon, SlidersHorizontal, Table2, Trash2, User, Users, X } from "lucide-react";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Card, Empty } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { deleteClientFolders, deleteDocuments, deleteFolderPaths, moveFoldersToSection, setClientsKind } from "@/modules/documents/actions";
+import { deleteClientFolders, deleteDocuments, deleteFolderPaths, getSignedUrl, copyItems, moveFoldersToSection, moveItems, renameFolder, setClientsKind } from "@/modules/documents/actions";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { ConvertToClientDialog } from "@/components/documents/convert-to-client-dialog";
 import { DocumentPreviewButton } from "@/components/documents/document-preview";
 import { DocumentEditDialog } from "@/components/documents/document-edit-dialog";
 import { NewFolderDialog } from "@/components/documents/new-folder-dialog";
+import { useContextMenu, type MenuItem } from "@/components/ui/context-menu";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MoveDocumentsDialog, type MoveTarget } from "@/components/documents/move-documents-dialog";
 import { BUCKET_LABEL } from "@/lib/permissions";
 import { daysLabel, fmtDate } from "@/lib/utils";
@@ -43,10 +46,10 @@ const KIND_LABEL: Record<string, string> = { individual: "أفراد", company: 
 /** Location in the folder tree. Parts: "k:<kind>", "c:<clientId>", "e" (the employees folder of a company), "d:<folder name>". */
 type Loc = string[];
 
-function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel }: { icon: typeof Folder; name: string; hint?: string; sel?: { on: boolean; toggle: () => void }; count: number; alert?: { expired: number; critical: number }; dim?: boolean; onClick: () => void }) {
+function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel, ctx }: { ctx?: React.HTMLAttributes<HTMLButtonElement>; icon: typeof Folder; name: string; hint?: string; sel?: { on: boolean; toggle: () => void }; count: number; alert?: { expired: number; critical: number }; dim?: boolean; onClick: () => void }) {
   return (
     <button
-      type="button" onClick={sel ? sel.toggle : onClick}
+      type="button" onClick={sel ? sel.toggle : onClick} {...ctx}
       className={`group flex min-h-[72px] items-center gap-3 rounded-card border bg-surface p-3 text-start shadow-sm transition hover:-translate-y-px hover:border-navy/40 hover:shadow-md ${sel?.on ? "border-navy bg-navy-soft" : "border-line"} ${dim ? "opacity-60" : ""}`}
     >
       {sel && <span className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 ${sel.on ? "border-navy bg-navy text-white" : "border-line-strong bg-surface"}`}>{sel.on && <Check className="size-4" strokeWidth={3} />}</span>}
@@ -195,6 +198,77 @@ export function DocumentsLibrary({
   });
   const go = (part: string) => setLoc((l) => [...l, part]);
 
+  // ---- right-click menus (like Windows Explorer) ----
+  const router = useRouter();
+  const cm = useContextMenu();
+  const [clip, setClip] = React.useState<{ mode: "cut" | "copy"; docs: string[]; folders: { clientId: string; path: string }[] } | null>(null);
+  const [newFolderOpen, setNewFolderOpen] = React.useState(false);
+  const [editDoc, setEditDoc] = React.useState<LibDoc | null>(null);
+  const [renaming, setRenaming] = React.useState<{ clientId: string; path: string } | null>(null);
+  const [renameVal, setRenameVal] = React.useState("");
+  const folderDocIds = (cid: string, path: string) => (byClient.get(cid) ?? []).filter((d) => { const f = (d.folder ?? "").split("/").filter(Boolean).join("/"); return f === path || f.startsWith(path + "/"); }).map((d) => d.id);
+  const sep: MenuItem = { separator: true };
+  const clipCount = clip ? clip.docs.length + clip.folders.length : 0;
+
+  async function pasteHere(cid: string, path: string) {
+    if (!clip) return;
+    const r = clip.mode === "copy" ? await copyItems(clip, cid, path) : await moveItems(clip, cid, path);
+    if (!r.ok) return toast.error(r.error);
+    toast.success(clip.mode === "copy" ? "تم النسخ" : "تم النقل");
+    if (clip.mode === "cut") setClip(null);
+    router.refresh();
+  }
+  async function openDoc(id: string, download = false) {
+    const r = await getSignedUrl(id, download);
+    if (!r.ok || !r.data) return toast.error(r.ok ? "تعذر الفتح" : r.error);
+    if (download) window.location.href = r.data.url; else window.open(r.data.url, "_blank", "noopener");
+  }
+  async function removeFolder(cid: string, path: string, name: string) {
+    if (!window.confirm(`حذف المجلد «${name}» وكل ما بداخله؟ تنتقل المستندات إلى سلة المحذوفات ويمكن استرجاعها.`)) return;
+    const ids = folderDocIds(cid, path);
+    if (ids.length) { const r = await deleteDocuments(ids); if (!r.ok) return toast.error(r.error); }
+    const r2 = await deleteFolderPaths([{ clientId: cid, path }]);
+    if (!r2.ok) return toast.error(r2.error);
+    toast.success("تم حذف المجلد");
+    router.refresh();
+  }
+  async function removeDoc(d: LibDoc) {
+    if (!window.confirm(`حذف «${d.title}»؟ ينتقل إلى سلة المحذوفات ويمكن استرجاعه.`)) return;
+    const r = await deleteDocuments([d.id]);
+    if (!r.ok) return toast.error(r.error);
+    toast.success("تم الحذف");
+    router.refresh();
+  }
+  const hintPaste = "افتح المجلد الهدف واضغط بالزر الأيمن في مكان فارغ ثم «لصق»";
+  const docMenu = (d: LibDoc): MenuItem[] => [
+    ...(canOpen ? [{ label: "فتح في صفحة جديدة", icon: <ExternalLink />, onSelect: () => openDoc(d.id) }, { label: "تحميل", icon: <Download />, onSelect: () => openDoc(d.id, true) }] : []),
+    ...(canWrite ? [sep, { label: "تعديل البيانات", icon: <Pencil />, onSelect: () => setEditDoc(d) }] : []),
+    ...(canWrite && canMove ? [
+      { label: "قص", icon: <Scissors />, onSelect: () => { setClip({ mode: "cut", docs: [d.id], folders: [] }); toast.success(`تم القص. ${hintPaste}`); } },
+      { label: "نسخ", icon: <Copy />, onSelect: () => { setClip({ mode: "copy", docs: [d.id], folders: [] }); toast.success(`تم النسخ. ${hintPaste}`); } },
+    ] : []),
+    ...((canDelete || canMove || canConvert) ? [{ label: "تحديد عدة مستندات", icon: <MousePointerClick />, onSelect: () => { setSelecting(true); setPickedDocs(new Set([d.id])); } }] : []),
+    sep,
+    { label: "فتح ملف العميل", icon: <User />, onSelect: () => router.push(`/clients/${d.client_id}`) },
+    ...(d.transaction_id ? [{ label: `فتح المعاملة ${d.txn_ref ?? ""}`.trim(), icon: <FileText />, onSelect: () => router.push(`/transactions/${d.transaction_id}`) }] : []),
+    ...(canDelete ? [sep, { label: "حذف", icon: <Trash2 />, danger: true, onSelect: () => removeDoc(d) }] : []),
+  ];
+  const subFolderMenu = (cid: string, path: string, name: string, open: () => void): MenuItem[] => [
+    { label: "فتح", icon: <FolderOpen />, onSelect: open },
+    ...(canWrite && canMove ? [
+      sep,
+      { label: "قص", icon: <Scissors />, onSelect: () => { setClip({ mode: "cut", docs: [], folders: [{ clientId: cid, path }] }); toast.success(`تم القص. ${hintPaste}`); } },
+      { label: "نسخ", icon: <Copy />, onSelect: () => { setClip({ mode: "copy", docs: [], folders: [{ clientId: cid, path }] }); toast.success(`تم النسخ. ${hintPaste}`); } },
+    ] : []),
+    ...(canWrite && canMove ? [{ label: "لصق داخله", icon: <ClipboardPaste />, disabled: !clip, onSelect: () => pasteHere(cid, path) }] : []),
+    ...(canWrite ? [{ label: "إعادة تسمية", icon: <Pencil />, onSelect: () => { setRenaming({ clientId: cid, path }); setRenameVal(name); } }] : []),
+    ...(canDelete ? [sep, { label: "حذف المجلد", icon: <Trash2 />, danger: true, onSelect: () => removeFolder(cid, path, name) }] : []),
+  ];
+  const clientTileMenu = (id: string, open: () => void): MenuItem[] => [
+    { label: "فتح", icon: <FolderOpen />, onSelect: open },
+    { label: "فتح الملف الكامل (المعاملات والفواتير)", icon: <ExternalLink />, onSelect: () => router.push(`/clients/${id}`) },
+  ];
+
   function renderFolders() {
     if (!loc.length) {
       return (
@@ -238,7 +312,7 @@ export function DocumentsLibrary({
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => {
             const all = allOf(m.id);
-            return <FolderTile key={m.id} icon={kind === "company" ? Building2 : User} name={m.name} count={all.length} alert={health(all)} dim={all.length === 0 && !(employeesOf.get(m.id)?.length)} sel={folderSel(`c${m.id}`, all.map((d) => d.id), m.id)} onClick={() => go(`c:${m.id}`)} />;
+            return <FolderTile key={m.id} icon={kind === "company" ? Building2 : User} name={m.name} count={all.length} alert={health(all)} dim={all.length === 0 && !(employeesOf.get(m.id)?.length)} sel={folderSel(`c${m.id}`, all.map((d) => d.id), m.id)} onClick={() => go(`c:${m.id}`)} ctx={cm.bind(() => clientTileMenu(m.id, () => go(`c:${m.id}`)))} />;
           })}
         </div>
         </div>
@@ -248,7 +322,7 @@ export function DocumentsLibrary({
       const emps = (employeesOf.get(client.id) ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
       return (
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {emps.map((m) => { const own = byClient.get(m.id) ?? []; return <FolderTile key={m.id} icon={User} name={m.name} count={own.length} alert={health(own)} dim={own.length === 0} sel={folderSel(`c${m.id}`, own.map((d) => d.id), m.id)} onClick={() => go(`c:${m.id}`)} />; })}
+          {emps.map((m) => { const own = byClient.get(m.id) ?? []; return <FolderTile key={m.id} icon={User} name={m.name} count={own.length} alert={health(own)} dim={own.length === 0} sel={folderSel(`c${m.id}`, own.map((d) => d.id), m.id)} onClick={() => go(`c:${m.id}`)} ctx={cm.bind(() => clientTileMenu(m.id, () => go(`c:${m.id}`)))} />; })}
         </div>
       );
     }
@@ -274,19 +348,24 @@ export function DocumentsLibrary({
       });
       const emps = !prefix ? employeesOf.get(client.id) ?? [] : [];
       const empDocs = emps.flatMap((e) => byClient.get(e.id) ?? []);
+      const areaMenu: MenuItem[] = [
+        ...(canWrite ? [{ label: "مجلد جديد", icon: <FolderPlus />, onSelect: () => setNewFolderOpen(true) }, { label: "رفع مستند هنا", icon: <Upload />, onSelect: () => router.push(`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`) }] : []),
+        ...(canWrite ? [{ label: "رفع مجلد كامل", icon: <FolderPlus />, onSelect: () => router.push("/documents/import") }] : []),
+        ...(canWrite && canMove ? [sep, { label: clipCount ? `لصق (${clipCount})` : "لصق", icon: <ClipboardPaste />, disabled: !clip, onSelect: () => pasteHere(client.id, prefix) }] : []),
+        ...(files.length > 0 && (canDelete || canMove || canConvert) ? [{ label: "تحديد كل المستندات هنا", icon: <MousePointerClick />, onSelect: () => { setSelecting(true); setPickedDocs(new Set(files.map((x) => x.id))); } }] : []),
+        sep,
+        { label: view === "cards" ? "العرض: بطاقات ✓" : "العرض: بطاقات", icon: <LayoutGrid />, onSelect: () => chooseView("cards") },
+        { label: view === "list" ? "العرض: قائمة ✓" : "العرض: قائمة", icon: <ListIcon />, onSelect: () => chooseView("list") },
+        { label: view === "table" ? "العرض: جدول ✓" : "العرض: جدول", icon: <Table2 />, onSelect: () => chooseView("table") },
+        sep, { label: "تحديث", icon: <RefreshCw />, onSelect: () => router.refresh() },
+      ];
       return (
-        <div className="space-y-4">
-          {canWrite && !selecting && (
-            <div className="flex flex-wrap justify-end gap-2">
-              <NewFolderDialog clientId={client.id} parentPath={prefix} canAddEmployee={!prefix && client.kind === "company"} canCreateClient={canCreateClient} />
-              <Link href={`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`} className="inline-flex h-9 items-center gap-2 rounded-ctl bg-navy px-3 text-sm font-medium text-white hover:bg-navy-hover">رفع إلى هنا</Link>
-            </div>
-          )}
+        <div className="min-h-[55vh] space-y-4" {...cm.bind(areaMenu)}>
           {(emps.length > 0 || sub.size > 0) && (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {emps.length > 0 && <FolderTile icon={Users} name="الموظفون" count={empDocs.length} alert={health(empDocs)} sel={folderSel(`e${client.id}`, empDocs.map((d) => d.id))} onClick={() => go("e")} />}
+              {emps.length > 0 && <FolderTile icon={Users} name="الموظفون" count={empDocs.length} alert={health(empDocs)} sel={folderSel(`e${client.id}`, empDocs.map((d) => d.id))} onClick={() => go("e")} ctx={cm.bind([{ label: "فتح", icon: <FolderOpen />, onSelect: () => go("e") }])} />}
               {[...sub.entries()].sort((a, b) => a[0].localeCompare(b[0], "ar")).map(([name, list]) => (
-                <FolderTile key={name} icon={Folder} name={name} count={list.length} alert={health(list)} sel={folderSel(`d${client.id}/${prefix}/${name}`, list.map((d) => d.id))} onClick={() => go(`d:${name}`)} />
+                <FolderTile key={name} icon={Folder} name={name} count={list.length} alert={health(list)} sel={folderSel(`d${client.id}/${prefix}/${name}`, list.map((d) => d.id))} onClick={() => go(`d:${name}`)} ctx={cm.bind(() => subFolderMenu(client.id, [prefix, name].filter(Boolean).join("/"), name, () => go(`d:${name}`)))} />
               ))}
             </div>
           )}
@@ -312,7 +391,7 @@ export function DocumentsLibrary({
             const Icon = isImg ? ImageIcon : FileText;
             const parent = d.client_parent_id ? clientById.get(d.client_parent_id)?.name : null;
             return (
-              <div key={d.id} className={`relative flex flex-col overflow-hidden rounded-card border bg-surface shadow-sm ${allPicked.has(d.id) ? "border-navy ring-2 ring-navy/30" : "border-line"}`}>
+              <div key={d.id} {...cm.bind(() => docMenu(d))} className={`relative flex flex-col overflow-hidden rounded-card border bg-surface shadow-sm ${allPicked.has(d.id) ? "border-navy ring-2 ring-navy/30" : "border-line"}`}>
                 {selecting && <div className="absolute start-2 top-2 z-10">{docBox(d.id)}</div>}
                 <div className={`flex h-20 items-center justify-center ${isPdf ? "bg-bad-soft text-bad" : isImg ? "bg-navy-soft text-navy" : "bg-mute-soft text-ink-2"}`}>
                   <Icon className="size-9" strokeWidth={1.4} />
@@ -326,10 +405,6 @@ export function DocumentsLibrary({
                 </div>
                 <div className="flex items-center justify-between border-t border-line px-1 py-1">
                   {canOpen && <DocumentPreviewButton id={d.id} />}
-                  <div className="flex items-center">
-                    {canWrite && <DocumentEditDialog canDelete={canDelete} companies={canConvert ? companies : undefined} doc={d} clientId={d.client_id} types={types} iconOnly folder={d.folder ?? ""} tag={d.tag ?? ""} />}
-                    {canWrite && canMove && <MoveDocumentsDialog ids={[d.id]} currentClientId={d.client_id} targets={moveTargets} iconOnly />}
-                  </div>
                 </div>
               </div>
             );
@@ -352,7 +427,7 @@ export function DocumentsLibrary({
                   const b = bucket(d.expiry_date, critical);
                   const parent = d.client_parent_id ? clientById.get(d.client_parent_id)?.name : null;
                   return (
-                    <tr key={d.id} className={allPicked.has(d.id) ? "bg-navy-soft" : "hover:bg-bg"}>
+                    <tr key={d.id} {...cm.bind(() => docMenu(d))} className={allPicked.has(d.id) ? "bg-navy-soft" : "hover:bg-bg"}>
                       {selecting && <td className="px-3">{docBox(d.id)}</td>}
                       <td className="max-w-72 truncate px-4 py-2.5 font-medium" dir="auto">{d.title}</td>
                       <td className="px-3 py-2.5 text-ink-2">{d.type_name}</td>
@@ -362,8 +437,6 @@ export function DocumentsLibrary({
                       <td className="px-3 py-2.5 text-ink-2 num">{fmtDate(d.created_at)}</td>
                       <td className="px-2 py-1.5"><div className="flex items-center justify-end">
                         {canOpen && <DocumentPreviewButton id={d.id} />}
-                        {canWrite && <DocumentEditDialog canDelete={canDelete} companies={canConvert ? companies : undefined} doc={d} clientId={d.client_id} types={types} iconOnly folder={d.folder ?? ""} tag={d.tag ?? ""} />}
-                        {canWrite && canMove && <MoveDocumentsDialog ids={[d.id]} currentClientId={d.client_id} targets={moveTargets} iconOnly />}
                       </div></td>
                     </tr>
                   );
@@ -383,7 +456,7 @@ export function DocumentsLibrary({
     const Icon = d.mime_type.startsWith("image/") ? ImageIcon : FileText;
     const parent = d.client_parent_id ? clientById.get(d.client_parent_id)?.name : null;
     return (
-      <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 ${allPicked.has(d.id) ? "bg-navy-soft" : ""}`}>
+      <li key={d.id} {...cm.bind(() => docMenu(d))} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 ${allPicked.has(d.id) ? "bg-navy-soft" : ""}`}>
         {docBox(d.id)}
         <Icon className="size-5 shrink-0 text-ink-3" strokeWidth={1.6} />
         <div className="min-w-0 flex-1">
@@ -399,8 +472,6 @@ export function DocumentsLibrary({
         {b && <Badge tone={STATUS_TONE[b.key]}>{BUCKET_LABEL[b.key]} · {daysLabel(b.days)}</Badge>}
         <div className="flex items-center">
           {canOpen && <DocumentPreviewButton id={d.id} />}
-          {canWrite && <DocumentEditDialog canDelete={canDelete} companies={canConvert ? companies : undefined} doc={d} clientId={d.client_id} types={types} iconOnly folder={d.folder ?? ""} tag={d.tag ?? ""} />}
-          {canWrite && canMove && <MoveDocumentsDialog ids={[d.id]} currentClientId={d.client_id} targets={moveTargets} iconOnly />}
         </div>
       </li>
     );
@@ -562,9 +633,37 @@ export function DocumentsLibrary({
               ))}
             </nav>
           )}
+          {client && (canWrite || canOpen) && (
+            <p className="text-xs text-ink-3">اضغط بزر الماوس الأيمن على أي مجلد أو مستند أو مكان فارغ لعرض الخيارات (على الجوال: اضغط مطولاً).</p>
+          )}
+          {clip && (
+            <div className="flex flex-wrap items-center gap-2 rounded-card border border-navy bg-navy-soft px-3 py-2 text-sm text-navy">
+              {clip.mode === "copy" ? <Copy className="size-4" /> : <Scissors className="size-4" />} تم {clip.mode === "copy" ? "نسخ" : "قص"} <b className="num">{clipCount}</b> عنصر. افتح المجلد الهدف، اضغط بالزر الأيمن في مكان فارغ واختر «لصق».
+              <Button type="button" size="sm" variant="ghost" className="ms-auto" onClick={() => setClip(null)}>إلغاء</Button>
+            </div>
+          )}
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
         </>
       )}
+      {cm.menu}
+      {client && canWrite && <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} clientId={client.id} parentPath={prefix} canAddEmployee={!prefix && client.kind === "company"} canCreateClient={canCreateClient} />}
+      {editDoc && <DocumentEditDialog key={editDoc.id} open onOpenChange={(o) => { if (!o) setEditDoc(null); }} canDelete={canDelete} companies={canConvert ? companies : undefined} doc={editDoc} clientId={editDoc.client_id} types={types} folder={editDoc.folder ?? ""} tag={editDoc.tag ?? ""} />}
+      <Dialog open={!!renaming} onOpenChange={(o) => { if (!o) setRenaming(null); }}>
+        <DialogContent title="إعادة تسمية المجلد">
+          <form className="space-y-3" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!renaming) return;
+            const r = await renameFolder(renaming.clientId, renaming.path, renameVal);
+            if (!r.ok) return toast.error(r.error);
+            toast.success("تمت إعادة التسمية");
+            setRenaming(null);
+            router.refresh();
+          }}>
+            <Input value={renameVal} onChange={(e) => setRenameVal(e.target.value)} autoFocus required maxLength={120} />
+            <div className="flex justify-end"><Button type="submit" disabled={!renameVal.trim()}>حفظ</Button></div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

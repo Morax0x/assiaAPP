@@ -42,9 +42,10 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
   const [method, setMethod] = React.useState("");
   const [client, setClient] = React.useState("");
   const [assignee, setAssignee] = React.useState("");
-  const [preset, setPreset] = React.useState("");
-  const [from, setFrom] = React.useState("");
-  const [to, setTo] = React.useState("");
+  // opens on "this month" so the list starts with what matters now
+  const [preset, setPreset] = React.useState("month");
+  const [from, setFrom] = React.useState(() => range("month")[0]);
+  const [to, setTo] = React.useState(() => range("month")[1]);
   const [sort, setSort] = React.useState<{ k: SortKey; dir: 1 | -1 }>({ k: "created_at", dir: -1 });
   const [page, setPage] = React.useState(0);
 
@@ -66,8 +67,8 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
     total: data.reduce((a, r) => a + Number(r.total), 0), govt: data.reduce((a, r) => a + Number(r.govt_fees), 0),
     office: data.reduce((a, r) => a + Number(r.office_fee), 0), remaining: data.reduce((a, r) => a + Number(r.remaining), 0),
   }), [data]);
-  const active = !!(q || status || pay || method || client || assignee || from || to);
-  const clear = () => { setQ(""); setStatus(""); setPay(""); setMethod(""); setClient(""); setAssignee(""); pick(""); };
+  const active = !!(q || status || pay || method || client || assignee || preset !== "month");
+  const clear = () => { setQ(""); setStatus(""); setPay(""); setMethod(""); setClient(""); setAssignee(""); pick("month"); };
   const pages = Math.max(1, Math.ceil(data.length / PAGE));
   const shown = data.slice(page * PAGE, page * PAGE + PAGE);
   const th = (label: string, k?: SortKey, cls = "") => (

@@ -12,9 +12,12 @@ import { createFolder, ensureClient } from "@/modules/documents/actions";
  * "New folder" inside a client's folder. On a company's top level it can also create an employee
  * (a client file under the company); everywhere else it makes a plain sub-folder.
  */
-export function NewFolderDialog({ clientId, parentPath, canAddEmployee, canCreateClient }: { clientId: string; parentPath: string; canAddEmployee: boolean; canCreateClient: boolean }) {
+export function NewFolderDialog({ clientId, parentPath, canAddEmployee, canCreateClient, open: openProp, onOpenChange }: { clientId: string; parentPath: string; canAddEmployee: boolean; canCreateClient: boolean; open?: boolean; onOpenChange?: (o: boolean) => void }) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpenState] = React.useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (o: boolean) => { if (controlled) onOpenChange?.(o); else setOpenState(o); };
   const [name, setName] = React.useState("");
   const [as, setAs] = React.useState<"folder" | "employee">("folder");
   const [busy, setBusy] = React.useState(false);
@@ -32,7 +35,7 @@ export function NewFolderDialog({ clientId, parentPath, canAddEmployee, canCreat
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline" size="sm"><FolderPlus /> مجلد جديد</Button></DialogTrigger>
+      {!controlled && <DialogTrigger asChild><Button type="button" variant="outline" size="sm"><FolderPlus /> مجلد جديد</Button></DialogTrigger>}
       <DialogContent title="مجلد جديد" description={parentPath ? `داخل «${parentPath.split("/").join(" › ")}»` : "داخل هذا الملف"}>
         <form onSubmit={go} className="space-y-3">
           {canAddEmployee && canCreateClient && (

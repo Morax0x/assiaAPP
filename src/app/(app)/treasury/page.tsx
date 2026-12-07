@@ -15,8 +15,9 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
   const s = await requirePage("treasury.view");
   const { new: neu } = await searchParams;
   const supabase = await createClient();
-  const [{ data: bal }, { data: cats }, { data: entries }, { data: recs }] = await Promise.all([
+  const [{ data: bal }, { data: extAcc }, { data: cats }, { data: entries }, { data: recs }] = await Promise.all([
     supabase.from("account_balances").select("*").order("kind"),
+    supabase.from("accounts").select("id,is_external"),
     supabase.from("expense_categories").select("id,name").eq("is_active", true).order("name"),
     supabase.from("ledger_entries")
       .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,dashboard_hidden,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
@@ -30,7 +31,7 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
       .select("id,account_id,category_id,direction,kind,amount,method,occurred_at,description,receipt_path,voided_at,reference_no,paid_by,accounts(name),expense_categories(name),transactions(id,ref_no,title),clients(id,name),profiles(full_name)")
       .order("occurred_at", { ascending: false }).limit(500)).data as typeof entries;
   }
-  const accounts = (bal ?? []).map((b) => ({ id: b.account_id as string, name: b.name as string, kind: b.kind as string, balance: Number(b.balance) }));
+  const accounts = (bal ?? []).map((b) => ({ id: b.account_id as string, name: b.name as string, kind: b.kind as string, balance: Number(b.balance), external: !!(extAcc ?? []).find((x) => x.id === b.account_id)?.is_external }));
   const canWrite = s.perms.has("treasury.write");
   const ICON = { cash: Banknote, bank: CreditCard, other: Landmark } as const;
 
@@ -51,7 +52,7 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
         }
       />
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {accounts.map((a) => {
+        {accounts.filter((a) => !a.external).map((a) => {
           const Icon = ICON[a.kind as keyof typeof ICON] ?? Landmark;
           return (
             <Card key={a.id} className="p-4">
@@ -61,6 +62,19 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
           );
         })}
       </div>
+      {accounts.some((a) => a.external) && (
+        <div className="mb-5">
+          <div className="mb-2 text-sm font-semibold text-ink-2">حسابات خارج المكتب <span className="font-normal text-ink-3">— لا تدخل في كاش المكتب ولا في التقارير</span></div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {accounts.filter((a) => a.external).map((a) => (
+              <Card key={a.id} className="border-dashed p-4">
+                <div className="flex items-center gap-2 text-sm text-ink-2"><Landmark className="size-4 text-warn" strokeWidth={1.75} />{a.name}</div>
+                <div className="mt-2 text-xl font-semibold"><span className="num">{money(a.balance)}</span></div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
       <LedgerList isOwner={s.profile.role === "owner"} rows={(entryRows ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={cats ?? []} canWrite={canWrite} />
       <Card className="mt-5">
         <div className="border-b border-line px-4 py-3 text-base font-semibold">سجل جرد الصندوق</div>

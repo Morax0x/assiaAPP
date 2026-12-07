@@ -11,7 +11,6 @@ import { Brand, LogoMark } from "@/components/layout/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { Avatar } from "@/components/ui/avatar";
 import { RouteProgress } from "@/components/layout/route-progress";
-import { DisplayMenuButton, TopbarDisplay } from "@/components/layout/theme-controls";
 import { InstallAppButton } from "@/components/layout/install-app";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/modules/auth/actions";
@@ -42,7 +41,6 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                 return (
                   <React.Fragment key={n.href}>
                   {g.key === "tools" && n.href === "/settings" && <InstallAppButton iconOnly={collapsed} />}
-                  {g.key === "tools" && n.href === "/settings" && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
                   <Link
                     href={n.href} title={collapsed ? n.label : undefined}
                     aria-current={active ? "page" : undefined}
@@ -63,7 +61,6 @@ function NavGroups({ items, path, collapsed, alertCount }: { items: NavItem[]; p
                 );
               })}
               {g.key === "tools" && !list.some((n) => n.href === "/settings") && <InstallAppButton iconOnly={collapsed} />}
-              {g.key === "tools" && !list.some((n) => n.href === "/settings") && <DisplayMenuButton iconOnly={collapsed} className={cn("relative flex min-h-10 w-full items-center gap-3 rounded-ctl px-3 py-2 text-[14.5px] leading-snug text-side-ink transition-colors hover:bg-side-hover hover:text-white", "h-auto", collapsed && "justify-center px-0", "[&_svg]:size-[18px] [&_svg]:text-side-mute")} />}
             </div>
           </div>
         );
@@ -174,7 +171,6 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
             </button>
             <div className="hidden flex-1 md:block" />
             <Link href="/help" className="hidden size-10 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
-            <TopbarDisplay />
             <Link href="/alerts" className="relative rounded-xl p-2.5 text-ink-2 transition-colors hover:bg-mute-soft" aria-label="التنبيهات">
               <Bell className="size-5" strokeWidth={1.75} />
               {alertCount > 0 && (

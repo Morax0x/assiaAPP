@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { signedDownload } from "@/lib/storage";
+import { copyStoredFile, signedDownload } from "@/lib/storage";
 import { requireAction } from "@/lib/auth";
 import { safe, emptyToNull } from "@/lib/action";
 import { MAX_FILE_BYTES } from "@/lib/keys";
@@ -466,5 +466,154 @@ export async function deleteFolderPaths(items: { clientId: string; path: string 
     }
     revalidatePath("/documents");
     return { ok: true };
+  });
+}
+
+/** Moves one sub-folder (documents, inner folders and hand-made empty folders) to a new path, possibly under another client file. */
+async function relocateFolder(supabase: Awaited<ReturnType<typeof createClient>>, fromClient: string, fromPath: string, toClient: string, toPath: string, userId: string) {
+  const { data: rows, error: re } = await supabase.from("documents").select("id,folder").eq("client_id", fromClient).not("folder", "is", null);
+  if (re) throw re;
+  const inside = ((rows ?? []) as { id: string; folder: string }[]).filter((r) => r.folder === fromPath || r.folder.startsWith(fromPath + "/"));
+  const byRest = new Map<string, string[]>();
+  inside.forEach((r) => { const rest = r.folder === fromPath ? "" : r.folder.slice(fromPath.length); byRest.set(rest, [...(byRest.get(rest) ?? []), r.id]); });
+  for (const [rest, ids] of byRest) {
+    for (let i = 0; i < ids.length; i += 100) {
+      const patch: Record<string, unknown> = { folder: toPath + rest };
+      if (fromClient !== toClient) { patch.client_id = toClient; patch.transaction_id = null; }
+      const { error } = await supabase.from("documents").update(patch).in("id", ids.slice(i, i + 100));
+      if (error) throw error;
+    }
+  }
+  const { data: fr } = await supabase.from("document_folders").select("id,path").eq("client_id", fromClient);
+  const mine = ((fr ?? []) as { id: string; path: string }[]).filter((f) => f.path === fromPath || f.path.startsWith(fromPath + "/"));
+  for (const f of mine) {
+    const np = toPath + f.path.slice(fromPath.length);
+    await supabase.from("document_folders").upsert({ client_id: toClient, path: np, created_by: userId }, { onConflict: "client_id,path", ignoreDuplicates: true });
+    if (!(fromClient === toClient && np === f.path)) await supabase.from("document_folders").delete().eq("id", f.id);
+  }
+  return inside.length;
+}
+
+/** Cut & paste: moves documents and/or sub-folders into a folder (target path "" = the top of the client file). */
+export async function moveItems(input: { docs: string[]; folders: { clientId: string; path: string }[] }, targetClientId: string, targetPath: string) {
+  return safe(async () => {
+    const s = await requireAction("docs.write");
+    await requireAction("docs.move");
+    if (!/^[0-9a-f-]{36}$/i.test(targetClientId)) throw new Error("المكان غير صالح");
+    const tp = cleanFolder(targetPath) ?? "";
+    const supabase = await createClient();
+    const { data: tc } = await supabase.from("clients").select("id").eq("id", targetClientId).is("deleted_at", null).maybeSingle();
+    if (!tc) throw new Error("ملف العميل غير موجود");
+    let moved = 0;
+    for (const f of input.folders.slice(0, 200)) {
+      const p = cleanFolder(f.path);
+      if (!p || !/^[0-9a-f-]{36}$/i.test(f.clientId)) continue;
+      const leaf = p.split("/").pop() as string;
+      const dest = tp ? `${tp}/${leaf}` : leaf;
+      if (f.clientId === targetClientId && (tp === p || tp.startsWith(p + "/"))) throw new Error("لا يمكن نقل المجلد إلى داخل نفسه");
+      if (f.clientId === targetClientId && dest === p) continue;
+      moved += await relocateFolder(supabase, f.clientId, p, targetClientId, dest, s.userId);
+    }
+    const ids = [...new Set(input.docs)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 1000);
+    if (ids.length) {
+      const { data: cur, error } = await supabase.from("documents").select("id,client_id,group_id").in("id", ids);
+      if (error) throw error;
+      const rows = (cur ?? []) as { id: string; client_id: string; group_id: string }[];
+      const other = rows.filter((r) => r.client_id !== targetClientId).map((r) => r.id);
+      if (other.length) {
+        const { error: me } = await supabase.rpc("move_documents", { p_ids: other, p_client: targetClientId, p_txn: null });
+        if (me) throw me;
+      }
+      const groups = [...new Set(rows.map((r) => r.group_id))];
+      for (let i = 0; i < groups.length; i += 100) {
+        const { error: ue } = await supabase.from("documents").update({ folder: tp || null }).in("group_id", groups.slice(i, i + 100)).is("deleted_at", null);
+        if (ue) throw ue;
+      }
+      moved += rows.length;
+    }
+    ["/documents", "/clients", "/alerts", "/dashboard"].forEach((x) => revalidatePath(x));
+    return { moved };
+  });
+}
+
+/** Renames a sub-folder (everything inside follows). */
+export async function renameFolder(clientId: string, path: string, newName: string) {
+  return safe(async () => {
+    const s = await requireAction("docs.write");
+    const p = cleanFolder(path);
+    const n = newName.replace(/[/\\]/g, " ").trim().replace(/\s+/g, " ");
+    if (!p || n.length < 1) throw new Error("اكتب الاسم الجديد");
+    const parts = p.split("/");
+    parts[parts.length - 1] = n;
+    const dest = cleanFolder(parts.join("/"));
+    if (!dest) throw new Error("اسم غير صالح");
+    if (dest === p) return { ok: true };
+    await relocateFolder(await createClient(), clientId, p, clientId, dest, s.userId);
+    ["/documents", "/clients"].forEach((x) => revalidatePath(x));
+    return { ok: true };
+  });
+}
+
+/** Copy & paste: duplicates documents and/or whole sub-folders (with real copies of the files) into a folder. */
+export async function copyItems(input: { docs: string[]; folders: { clientId: string; path: string }[] }, targetClientId: string, targetPath: string) {
+  return safe(async () => {
+    const s = await requireAction("docs.write");
+    if (!/^[0-9a-f-]{36}$/i.test(targetClientId)) throw new Error("المكان غير صالح");
+    const tp = cleanFolder(targetPath) ?? "";
+    const supabase = await createClient();
+    const { data: tc } = await supabase.from("clients").select("id").eq("id", targetClientId).is("deleted_at", null).maybeSingle();
+    if (!tc) throw new Error("ملف العميل غير موجود");
+    type Src = { id: string; client_id: string; type_id: string; title: string; issue_date: string | null; expiry_date: string | null; storage_path: string; mime_type: string; size_bytes: number; folder: string | null; tag: string | null; transaction_id: string | null };
+    const COLS = "id,client_id,type_id,title,issue_date,expiry_date,storage_path,mime_type,size_bytes,folder,tag,transaction_id";
+    const jobs: { src: Src; folder: string | null; sameSpot: boolean }[] = [];
+    const extraFolders: string[] = [];
+
+    for (const f of input.folders.slice(0, 50)) {
+      const p = cleanFolder(f.path);
+      if (!p || !/^[0-9a-f-]{36}$/i.test(f.clientId)) continue;
+      const leaf = p.split("/").pop() as string;
+      const parent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+      const same = f.clientId === targetClientId && parent === tp;
+      if (f.clientId === targetClientId && (tp === p || tp.startsWith(p + "/"))) throw new Error("لا يمكن نسخ المجلد إلى داخل نفسه");
+      const destLeaf = same ? `${leaf} - نسخة` : leaf;
+      const dest = tp ? `${tp}/${destLeaf}` : destLeaf;
+      const { data: rows, error } = await supabase.from("documents").select(COLS).eq("client_id", f.clientId).eq("is_current", true).is("deleted_at", null).not("folder", "is", null);
+      if (error) throw error;
+      ((rows ?? []) as Src[]).filter((r) => r.folder === p || (r.folder ?? "").startsWith(p + "/")).forEach((r) => {
+        jobs.push({ src: r, folder: dest + (r.folder as string).slice(p.length), sameSpot: false });
+      });
+      const { data: fr } = await supabase.from("document_folders").select("path").eq("client_id", f.clientId);
+      ((fr ?? []) as { path: string }[]).filter((x) => x.path === p || x.path.startsWith(p + "/")).forEach((x) => extraFolders.push(dest + x.path.slice(p.length)));
+      extraFolders.push(dest);
+    }
+
+    const ids = [...new Set(input.docs)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 200);
+    if (ids.length) {
+      const { data: rows, error } = await supabase.from("documents").select(COLS).in("id", ids).is("deleted_at", null);
+      if (error) throw error;
+      ((rows ?? []) as Src[]).forEach((r) => jobs.push({ src: r, folder: tp || null, sameSpot: r.client_id === targetClientId && (cleanFolder(r.folder) ?? "") === tp }));
+    }
+    if (!jobs.length && !extraFolders.length) throw new Error("لا يوجد ما يُنسخ");
+    if (jobs.length > 300) throw new Error("العدد كبير، انسخ على دفعات أصغر");
+
+    const rowsOut = [];
+    for (const j of jobs) {
+      const ext = j.src.storage_path.split(".").pop() ?? "bin";
+      const key = await copyStoredFile(j.src.storage_path, `clients/${targetClientId}/${crypto.randomUUID()}.${ext}`);
+      rowsOut.push({
+        client_id: targetClientId, type_id: j.src.type_id, title: j.sameSpot ? `${j.src.title} - نسخة` : j.src.title,
+        issue_date: j.src.issue_date, expiry_date: j.src.expiry_date, storage_path: key, mime_type: j.src.mime_type, size_bytes: j.src.size_bytes,
+        folder: j.folder, tag: j.src.tag, transaction_id: j.src.client_id === targetClientId ? j.src.transaction_id : null, uploaded_by: s.userId,
+      });
+    }
+    for (let i = 0; i < rowsOut.length; i += 100) {
+      const { error } = await supabase.from("documents").insert(rowsOut.slice(i, i + 100));
+      if (error) throw error;
+    }
+    for (const path of [...new Set(extraFolders)]) {
+      await supabase.from("document_folders").upsert({ client_id: targetClientId, path, created_by: s.userId }, { onConflict: "client_id,path", ignoreDuplicates: true });
+    }
+    ["/documents", "/clients", "/alerts", "/dashboard"].forEach((x) => revalidatePath(x));
+    return { copied: rowsOut.length };
   });
 }

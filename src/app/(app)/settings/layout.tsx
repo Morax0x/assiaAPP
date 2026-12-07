@@ -6,6 +6,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   const p = s.perms;
   const isOwner = s.profile.role === "owner";
   const items = [
+    { href: "/settings/appearance", label: "المظهر وحجم الخط" },
     p.has("settings.manage") && { href: "/settings/general", label: "بيانات المكتب" },
     p.has("settings.manage") && { href: "/settings/reminders", label: "مواعيد التذكير" },
     p.has("settings.manage") && { href: "/settings/accounts", label: "الحسابات والمصاريف" },

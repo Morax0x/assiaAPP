@@ -2,7 +2,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BellOff, CheckCheck, FilePlus2, RefreshCw, ShieldCheck } from "lucide-react";
+import { BellOff, CheckCheck, FilePlus2, MoreHorizontal, RefreshCw, ShieldCheck } from "lucide-react";
+import { useContextMenu, type MenuItem } from "@/components/ui/context-menu";
 import { toast } from "sonner";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,11 +35,16 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
   const [tab, setTab] = React.useState<(typeof TABS)[number]["key"]>("all");
   const [renew, setRenew] = React.useState<AlertRow | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const cm = useContextMenu();
 
   const today = new Date().toISOString().slice(0, 10);
   const isSnoozed = (r: AlertRow) => !!r.snoozed_until && r.snoozed_until > today;
   const counts = (k: string) => (k === "all" ? rows.length : rows.filter((r) => r.bucket === k).length);
-  const list = rows.filter((r) => tab === "all" || r.bucket === tab);
+  const [more, setMore] = React.useState(false);
+  const matching = rows.filter((r) => tab === "all" || r.bucket === tab);
+  // "All" starts with what needs attention within 30 days; the rest waits behind a button
+  const hidden = tab === "all" && !more ? matching.filter((r) => r.days_left > 30) : [];
+  const list = tab === "all" && !more ? matching.filter((r) => r.days_left <= 30) : matching;
 
   async function run(id: string, fn: () => Promise<{ ok: boolean; error?: string } | { ok: true; data?: unknown } | { ok: false; error: string }>, ok = "تم") {
     setBusy(id);
@@ -63,7 +69,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => { setTab(t.key); setMore(false); }}
             className={cn(
               "flex h-9 shrink-0 items-center gap-2 rounded-ctl border px-3 text-sm",
               tab === t.key ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink-2 hover:bg-bg",
@@ -77,7 +83,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
 
       <Card>
         {list.length === 0 ? (
-          <Empty icon={<ShieldCheck />} title="لا توجد مستندات في هذا القسم" />
+          <Empty icon={<ShieldCheck />} title={hidden.length ? "لا يوجد ما ينتهي خلال 30 يوماً" : "لا توجد مستندات في هذا القسم"} />
         ) : (
           <ul className="divide-y divide-line">
             {list.map((r) => (
@@ -98,23 +104,33 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
                     <span className={cn("min-w-20 text-end text-sm font-medium", r.days_left < 0 ? "text-bad" : r.days_left <= 14 ? "text-warn" : "text-ink-2")}>{daysLabel(r.days_left)}</span>
                   </div>
                 </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-2.5 flex items-center gap-1.5">
                   <DocumentPreviewButton id={r.id} />
-                  {canWrite && <Button size="sm" variant="outline" onClick={() => setRenew(r)}><RefreshCw /> رفع النسخة المجددة</Button>}
-                  {canTxn && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => toRenewal(r)}><FilePlus2 /> فتح معاملة تجديد</Button>}
-                  {canWrite && (
-                    <>
-                      <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => run(r.id, () => setFollowup(r.id, "client_notified"), "سُجّل إبلاغ العميل")}><CheckCheck /> أبلغتُ العميل</Button>
-                      <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => run(r.id, () => setFollowup(r.id, "snoozed", 7), "تم التأجيل 7 أيام")}><BellOff /> ذكّرني بعد 7 أيام</Button>
-                    </>
-                  )}
+                  {canWrite && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => run(r.id, () => setFollowup(r.id, "client_notified"), "سُجّل إبلاغ العميل")}><CheckCheck /> أبلغتُ العميل</Button>}
+                  <Button
+                    size="icon" variant="ghost" className="ms-auto" aria-label="المزيد" title="المزيد"
+                    disabled={busy === r.id || !(canWrite || canTxn)}
+                    onClick={(e) => cm.show(e, [
+                      ...(canWrite ? [{ label: "رفع النسخة المجددة", icon: <RefreshCw />, onSelect: () => setRenew(r) }] : []),
+                      ...(canTxn ? [{ label: "فتح معاملة تجديد", icon: <FilePlus2 />, onSelect: () => toRenewal(r) }] : []),
+                      ...(canWrite ? [
+                        { label: "ذكّرني بعد 7 أيام", icon: <BellOff />, onSelect: () => run(r.id, () => setFollowup(r.id, "snoozed", 7), "تم التأجيل 7 أيام") },
+                      ] : []),
+                    ] as MenuItem[])}
+                  ><MoreHorizontal /></Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
+        {hidden.length > 0 && (
+          <button type="button" onClick={() => setMore(true)} className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-ink-2 transition-colors hover:bg-bg hover:text-navy">
+            تحميل المزيد ({hidden.length}) — مستندات تنتهي بعد أكثر من 30 يوماً
+          </button>
+        )}
       </Card>
 
+      {cm.menu}
       <Dialog open={!!renew} onOpenChange={(o) => !o && setRenew(null)}>
         <DialogContent title="رفع النسخة المجددة" description={renew ? `${renew.owner_name} — ${renew.title}` : undefined}>
           {renew && <DocumentUploader types={types} clientId={renew.client_id} renewOf={{ id: renew.id, typeId: renew.type_id }} onDone={() => setRenew(null)} />}

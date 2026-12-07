@@ -16,9 +16,12 @@ import { deleteDocument, listClientTransactions, updateDocument } from "@/module
 export type EditableDoc = { id: string; title: string; type_id: string; issue_date: string | null; expiry_date: string | null; transaction_id?: string | null };
 
 /** Edit a document's name, type (or write a new type), dates, and linked transaction. */
-export function DocumentEditDialog({ doc, clientId, types, iconOnly, folder: folder0 = "", tag: tag0 = "", canDelete = false, companies }: { doc: EditableDoc; clientId: string; types: TypeOpt[]; iconOnly?: boolean; folder?: string; tag?: string; canDelete?: boolean; companies?: { id: string; name: string }[] }) {
+export function DocumentEditDialog({ doc, clientId, types, iconOnly, folder: folder0 = "", tag: tag0 = "", canDelete = false, companies, open: openProp, onOpenChange }: { open?: boolean; onOpenChange?: (o: boolean) => void; doc: EditableDoc; clientId: string; types: TypeOpt[]; iconOnly?: boolean; folder?: string; tag?: string; canDelete?: boolean; companies?: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpenState] = React.useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (o: boolean) => { if (controlled) onOpenChange?.(o); else setOpenState(o); };
   const [title, setTitle] = React.useState(doc.title);
   const [typeId, setTypeId] = React.useState(doc.type_id || types[0]?.id || "");
   const [custom, setCustom] = React.useState("");
@@ -53,9 +56,11 @@ export function DocumentEditDialog({ doc, clientId, types, iconOnly, folder: fol
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size={iconOnly ? "icon" : "sm"} aria-label="تعديل المستند" title="تعديل المستند"><Pencil />{!iconOnly && " تعديل"}</Button>
-      </DialogTrigger>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button variant="ghost" size={iconOnly ? "icon" : "sm"} aria-label="تعديل المستند" title="تعديل المستند"><Pencil />{!iconOnly && " تعديل"}</Button>
+        </DialogTrigger>
+      )}
       <DialogContent title="تعديل المستند" className={showPreview ? "md:max-w-3xl" : undefined}>
         <form onSubmit={save} className="space-y-4">
           <div className={showPreview ? "sticky top-0 z-10 -mx-1 space-y-2 bg-surface px-1 pb-2" : "space-y-2"}>

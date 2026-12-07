@@ -49,6 +49,10 @@ export function DocumentPreviewButton({ id, label = "معاينة" }: { id: stri
         <DialogContent title={data?.title ?? "معاينة"} className="md:max-w-3xl">
           {data && (
             <div className="space-y-3 overflow-y-auto p-4">
+              <div className="flex flex-wrap justify-start gap-2">
+                <Button asChild variant="outline"><a href={data.url} target="_blank" rel="noreferrer"><ExternalLink /> فتح في صفحة جديدة</a></Button>
+                <Button variant="outline" onClick={download}><Download /> تحميل</Button>
+              </div>
               {info && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-bg px-3 py-2 text-sm">
                   <Link href={`/clients/${info.client.id}`} className="font-semibold text-navy hover:underline" dir="auto">{info.client.name}</Link>
@@ -73,10 +77,6 @@ export function DocumentPreviewButton({ id, label = "معاينة" }: { id: stri
                     <Button asChild><a href={data.url} target="_blank" rel="noreferrer"><ExternalLink /> فتح الملف</a></Button>
                   </div>
                 )}
-              </div>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button asChild variant="outline"><a href={data.url} target="_blank" rel="noreferrer"><ExternalLink /> فتح في صفحة جديدة</a></Button>
-                <Button variant="outline" onClick={download}><Download /> تحميل</Button>
               </div>
             </div>
           )}

@@ -12,7 +12,7 @@ import type { Result } from "@/lib/action";
 
 export type Opt = { id: string; name: string };
 export type TemplateOpt = ServiceOpt;
-export type AccountOpt = Opt & { kind: string };
+export type AccountOpt = Opt & { kind: string; is_external?: boolean };
 export type TxnInitial = {
   client_id?: string; title?: string; template_id?: string | null; assignee_id?: string | null;
   govt_fees?: number; office_fee?: number; discount?: number; due_date?: string | null;
@@ -43,7 +43,7 @@ export function TransactionForm({
 }) {
   const [totals, setTotals] = React.useState<Totals>({ govt: 0, fee: 0, total: 0 });
   const [disc, setDisc] = React.useState(initial.discount ? String(initial.discount) : "");
-  const [acc, setAcc] = React.useState(accounts?.[0]?.id ?? "");
+  const [acc, setAcc] = React.useState((accounts?.find((a) => !a.is_external) ?? accounts?.[0])?.id ?? "");
   const [method, setMethod] = React.useState("cash");
   const total = Math.max(0, totals.total - Number(disc || 0));
 
@@ -73,6 +73,12 @@ export function TransactionForm({
           <Field label="تاريخ المعاملة" hint="اتركه كما هو لتاريخ اليوم، أو غيّره لتسجيل معاملة بتاريخ سابق">
             <DateField name="txn_date" defaultValue={initial.txn_date ?? new Date().toISOString().slice(0, 10)} />
           </Field>
+          <Field label="الموظف المنفِّذ للمعاملة" hint="يُسجَّل باسمه في التقارير. الافتراضي أنت، غيّره إن نفّذها غيرك">
+            <Select name="assignee_id" defaultValue={initial.assignee_id ?? ""}>
+              {mode === "edit" && <option value="">غير محدد</option>}
+              {staff.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+          </Field>
           {mode === "edit" && (
             <Field label="حالة المعاملة">
               <Select name="status" defaultValue={initial.status ?? "new"}>
@@ -99,7 +105,7 @@ export function TransactionForm({
             </Field>
             <Field label="دخل في أي حساب؟">
               <Select name="init_account" value={acc} onChange={(e) => pickAccount(e.target.value)}>
-                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " (خارج المكتب)" : ""}</option>)}
               </Select>
             </Field>
             <Field label="طريقة الدفع">
@@ -113,18 +119,12 @@ export function TransactionForm({
 
       <details className="group rounded-card border border-line" open={mode === "edit"}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[15px] font-semibold marker:hidden">
-          خيارات إضافية (خصم، موظف مسؤول، موعد تسليم، ملاحظات)
+          خيارات إضافية (خصم، موعد تسليم، ملاحظات)
           <ChevronDown className="size-5 text-ink-3 transition-transform group-open:rotate-180" strokeWidth={1.75} />
         </summary>
         <div className="grid gap-3 border-t border-line p-4 sm:grid-cols-2">
           <Field label="خصم للعميل">
             <Input name="discount" type="number" step="0.01" min="0" placeholder="0" value={disc} onChange={(e) => setDisc(e.target.value)} dir="ltr" className="text-start" inputMode="decimal" />
-          </Field>
-          <Field label="الموظف المسؤول">
-            <Select name="assignee_id" defaultValue={initial.assignee_id ?? ""}>
-              <option value="">غير محدد</option>
-              {staff.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
           </Field>
           <Field label="موعد التسليم المتوقع">
             <DateField name="due_date" defaultValue={initial.due_date ?? ""} />

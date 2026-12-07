@@ -14,6 +14,6 @@ export async function loadTxnLookups() {
     clients: (clients.data ?? []) as { id: string; name: string }[],
     templates: (templates.data ?? []).map((t) => ({ id: t.id as string, name: t.name as string, name_en: (t.name_en ?? null) as string | null, category: (t.category ?? null) as string | null, default_govt_fee: Number(t.default_govt_fee), default_office_fee: Number(t.default_office_fee) })),
     staff: (staff.data ?? []).map((p) => ({ id: p.id as string, name: p.full_name as string })),
-    accounts: ((accounts.data ?? []) as { id: string; name: string; kind: string }[]),
+    accounts: ((accounts.data ?? []) as { id: string; name: string; kind: string; is_external: boolean }[]),
   };
 }

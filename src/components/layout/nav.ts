@@ -38,7 +38,6 @@ export const NAV: NavItem[] = [
   { href: "/help", label: "المساعدة والشرح", icon: CircleHelp, group: "tools" },
   {
     href: "/settings", label: "الإعدادات", icon: Settings, group: "tools",
-    anyOf: ["settings.manage", "users.manage", "share.create", "audit.view", "clients.delete", "txn.delete", "docs.delete"],
   },
 ];
 
