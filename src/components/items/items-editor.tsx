@@ -13,16 +13,16 @@ export type ItemInit = {
   service_id?: string | null; description: string; description_en?: string | null;
   qty?: number | string; govt_unit?: number | string; fee_unit?: number | string; item_date?: string | null;
 };
-type Row = { key: number; service_id: string; description: string; description_en: string; qty: string; govt_unit: string; fee_unit: string; item_date: string; en: boolean };
+type Row = { key: number; service_id: string; description: string; description_en: string; qty: string; govt_unit: string; fee_unit: string; item_date: string; en: boolean; totalTyped: string | null };
 export type Totals = { govt: number; fee: number; total: number };
 
 let seq = 1;
 const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
-const blank = (): Row => ({ key: seq++, service_id: "", description: "", description_en: "", qty: "1", govt_unit: "", fee_unit: "", item_date: "", en: false });
+const blank = (): Row => ({ key: seq++, service_id: "", description: "", description_en: "", qty: "1", govt_unit: "", fee_unit: "", item_date: "", en: false, totalTyped: null });
 const fromInit = (i: ItemInit): Row => ({
   key: seq++, service_id: i.service_id ?? "", description: i.description, description_en: i.description_en ?? "",
   qty: String(i.qty ?? 1), govt_unit: i.govt_unit ? String(i.govt_unit) : "", fee_unit: i.fee_unit ? String(i.fee_unit) : "",
-  item_date: i.item_date ?? "", en: !!i.description_en,
+  item_date: i.item_date ?? "", en: !!i.description_en, totalTyped: null,
 });
 
 /**
@@ -48,6 +48,12 @@ export function ItemsEditor({
   })));
 
   const patch = (key: number, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  /** Typing the line total: the office fee becomes whatever is left after the government fee. */
+  const setLineTotal = (r: Row, v: string) => {
+    const q = num(r.qty) || 1;
+    const fee = Math.max(0, Math.round((num(v) / q - num(r.govt_unit)) * 100) / 100);
+    patch(r.key, { totalTyped: v, fee_unit: v === "" ? "" : String(fee) });
+  };
   const byName = React.useMemo(() => new Map(services.map((s) => [s.name.trim(), s])), [services]);
 
   function onDescription(r: Row, value: string) {
@@ -119,17 +125,23 @@ export function ItemsEditor({
                 </button>
               )}
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-2 ps-8">
+            <div className="mt-2 grid grid-cols-2 gap-2 ps-8 sm:grid-cols-4">
               <label className="space-y-1"><span className="text-xs text-ink-3">الكمية</span>
-                <Input type="number" min="0.01" step="0.01" value={r.qty} onChange={(e) => patch(r.key, { qty: e.target.value })} dir="ltr" className="text-start" inputMode="decimal" />
+                <Input type="number" min="0.01" step="0.01" value={r.qty} onChange={(e) => patch(r.key, { qty: e.target.value, totalTyped: null })} dir="ltr" className="text-start" inputMode="decimal" />
               </label>
               <label className="space-y-1"><span className="text-xs text-ink-3">رسوم حكومية</span>
-                <Input type="number" min="0" step="0.01" value={r.govt_unit} onChange={(e) => patch(r.key, { govt_unit: e.target.value })} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
+                <Input type="number" min="0" step="0.01" value={r.govt_unit} onChange={(e) => (r.totalTyped !== null ? setLineTotal({ ...r, govt_unit: e.target.value }, r.totalTyped) : patch(r.key, { govt_unit: e.target.value }))} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
               </label>
               <label className="space-y-1"><span className="text-xs text-ink-3">أتعاب المكتب</span>
-                <Input type="number" min="0" step="0.01" value={r.fee_unit} onChange={(e) => patch(r.key, { fee_unit: e.target.value })} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
+                <Input type="number" min="0" step="0.01" value={r.fee_unit} onChange={(e) => patch(r.key, { fee_unit: e.target.value, totalTyped: null })} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
+              </label>
+              <label className="space-y-1"><span className="text-xs font-semibold text-navy">المجموع (يحسب الأتعاب)</span>
+                <Input type="number" min="0" step="0.01" value={r.totalTyped ?? (num(r.qty) * (num(r.govt_unit) + num(r.fee_unit)) || "")} onChange={(e) => setLineTotal(r, e.target.value)} placeholder="0" dir="ltr" className="border-navy/40 text-start" inputMode="decimal" />
               </label>
             </div>
+            {r.totalTyped !== null && num(r.totalTyped) > 0 && num(r.totalTyped) < num(r.qty) * num(r.govt_unit) && (
+              <p className="mt-1 ps-8 text-xs text-warn">المجموع أقل من الرسوم الحكومية، فالأتعاب صفر.</p>
+            )}
             <div className="mt-2 ps-8">
               <label className="block space-y-1 sm:max-w-[16rem]"><span className="text-xs text-ink-3">تاريخ هذا البند (اتركه فارغاً ليكون تاريخ المعاملة)</span>
                 <DateField value={r.item_date} onChange={(iso) => patch(r.key, { item_date: iso })} ariaLabel="تاريخ البند" />
