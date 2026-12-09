@@ -24,6 +24,12 @@ export default async function ReceivablesPage() {
   // the folder the transaction's own documents sit in = whose transaction it really is
   const folderOfTxn = new Map<string, string>();
   (tdocs ?? []).forEach((d) => { const n = ownerName(d.folder as string | null, ""); if (n && !folderOfTxn.has(d.transaction_id as string)) folderOfTxn.set(d.transaction_id as string, n); });
+  // renewal transactions: the folder of the document being renewed
+  const { data: rn } = ids.length ? await supabase.from("transactions").select("id,renewal_of_document").in("id", ids).not("renewal_of_document", "is", null) : { data: [] as { id: string; renewal_of_document: string }[] };
+  const rdocIds = (rn ?? []).map((r) => r.renewal_of_document as string);
+  const { data: rdocs } = rdocIds.length ? await supabase.from("documents").select("id,folder").in("id", rdocIds) : { data: [] as { id: string; folder: string | null }[] };
+  const rfolder = new Map((rdocs ?? []).map((d) => [d.id as string, ownerName(d.folder as string | null, "")]));
+  (rn ?? []).forEach((r) => { const n = rfolder.get(r.renewal_of_document as string); if (n) folderOfTxn.set(r.id as string, n); });
   const cname = new Map((cl ?? []).map((c) => [c.id as string, c.name as string]));
   const parentOf = new Map((cl ?? []).map((c) => [c.id as string, (c.parent_id ?? null) as string | null]));
   type TL = { id: string; ref_no: string; title: string; created_at: string; payment_status: string; remaining: number; client_id: string; client_name: string };
