@@ -84,6 +84,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     cancelled ? "هذه المعاملة ملغاة."
     : `${TXN_STATUS_LABEL[t.status] === "مكتملة" ? "المعاملة مكتملة" : `المعاملة ${TXN_STATUS_LABEL[t.status]}`}. ` +
       (Number(t.paid) === 0 ? `لم يدفع العميل شيئاً بعد من ${money(t.total)}.`
+        : remaining < -0.005 ? `دفع العميل المبلغ كاملاً (${money(t.total)}) وزاد ${money(-remaining)} (رصيد مقدم للعميل).`
         : remaining <= 0 ? `دفع العميل المبلغ كاملاً (${money(t.total)}).`
         : `دفع العميل ${money(t.paid)} من ${money(t.total)}، والمتبقي ${money(remaining)}.`);
 
@@ -244,7 +245,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
               {Number(t.discount) > 0 && <Row label="خصم" value={`−${money(t.discount)}`} />}
               <div className="border-t border-line pt-3"><Row label="المطلوب من العميل" value={money(t.total)} strong /></div>
               <Row label="دفع العميل" value={money(t.paid)} tone="ok" />
-              <Row label="المتبقي" value={money(t.remaining)} tone={remaining > 0 ? "bad" : undefined} strong />
+              <Row label={remaining < -0.005 ? "رصيد مقدم للعميل" : "المتبقي"} value={money(remaining < -0.005 ? -remaining : t.remaining)} tone={remaining > 0 ? "bad" : undefined} strong />
             </dl>
           </Card>
           {s.perms.has("txn.delete") && (

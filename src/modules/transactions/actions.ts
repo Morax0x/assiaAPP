@@ -82,7 +82,7 @@ export async function createTransaction(fd: FormData): Promise<Result<{ id: stri
     const initial = formObj(fd);
     if (initial.init_amount && Number(initial.init_amount) > 0) {
       const p = paySchema.parse({ amount: initial.init_amount, account_id: initial.init_account, method: initial.init_method, note: "دفعة مقدمة" });
-      const { error: e2 } = await supabase.rpc("record_client_payment", { p_txn: data.id, p_account: p.account_id, p_amount: p.amount, p_method: p.method, p_note: p.note });
+      const { error: e2 } = await supabase.rpc("record_client_payment_split", { p_txn: data.id, p_account: p.account_id, p_amount: p.amount, p_method: p.method, p_note: p.note });
       if (e2) throw new Error("أُنشئت المعاملة لكن تعذر تسجيل الدفعة: " + e2.message);
     }
     revalidatePath("/transactions");

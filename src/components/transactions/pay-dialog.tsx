@@ -45,7 +45,7 @@ export function PayDialog({
         </Field>
         {over && (
           <p className="rounded-md bg-navy-soft p-2.5 text-xs text-navy sm:col-span-2">
-            المبلغ أكبر من المتبقي على هذه المعاملة. يُسجَّل المتبقي هنا، والزائد (<b className="num">{(Number(amt) - (defaultAmount ?? 0)).toFixed(2)}</b>) يوزَّع تلقائياً على معاملات هذا العميل الأخرى غير المسددة، الأقدم أولاً.
+            المبلغ أكبر من المتبقي على هذه المعاملة. يُسجَّل المتبقي هنا، والزائد (<b className="num">{(Number(amt) - (defaultAmount ?? 0)).toFixed(2)}</b>) يوزَّع تلقائياً على معاملات هذا العميل الأخرى غير المسددة، الأقدم أولاً. وما زاد عن كل مستحقاته يُسجَّل رصيداً مقدماً للعميل على هذه المعاملة.
           </p>
         )}
         <Field label="تاريخ الدفع">

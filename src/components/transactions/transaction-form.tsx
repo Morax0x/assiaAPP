@@ -98,7 +98,7 @@ export function TransactionForm({
       </Step>
 
       {mode === "new" && accounts && accounts.length > 0 && (
-        <Step n={3} title="هل استلمت مبلغاً الآن؟" hint="اختياري. اتركه فارغاً إن لم يدفع العميل بعد، وسجّل الدفعة لاحقاً من صفحة المعاملة.">
+        <Step n={3} title="هل استلمت مبلغاً الآن؟" hint="اختياري. اتركه فارغاً إن لم يدفع العميل بعد. وإن كان المبلغ أكبر من المطلوب هنا فالزائد يوزَّع على معاملات العميل الأخرى غير المسددة، وما بقي بعدها يُسجَّل رصيداً مقدماً للعميل.">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="المبلغ المستلم">
               <Input name="init_amount" type="number" step="0.01" min="0" defaultValue="" dir="ltr" className="text-start" inputMode="decimal" />
