@@ -78,6 +78,7 @@ export function DocumentsLibrary({
   const [status, setStatus] = React.useState("");
   const [tag, setTag] = React.useState("");
   const [panel, setPanel] = React.useState(false);
+  const [shown, setShown] = React.useState(24);
   const [wide, setWide] = React.useState(false);
   const [selecting, setSelecting] = React.useState(false);
   const [pickedDocs, setPickedDocs] = React.useState<Set<string>>(new Set());
@@ -670,8 +671,9 @@ export function DocumentsLibrary({
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
           {!lockClientId && loc.length === 0 && docs.length > 0 && (
             <section className="space-y-2 pt-1">
-              <h3 className="text-sm font-semibold text-ink-2">أحدث المستندات المضافة</h3>
-              {renderFiles(docs.slice(0, 12), true)}
+              <h3 className="text-sm font-semibold text-ink-2">كل المستندات (الأحدث أولاً) <span className="num font-normal text-ink-3">({docs.length})</span></h3>
+              {renderFiles(docs.slice(0, shown), true)}
+              {docs.length > shown && <div className="flex justify-center"><Button type="button" variant="outline" onClick={() => setShown((n) => n + 40)}>عرض المزيد ({docs.length - shown})</Button></div>}
             </section>
           )}
         </>
