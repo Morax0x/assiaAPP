@@ -7,7 +7,8 @@ import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { ActionDialog } from "@/components/ui/action-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ClientFields } from "@/components/clients/client-form";
-import { DocumentsPanel, type DocRow } from "@/components/documents/documents-panel";
+import { DocumentsLibrary } from "@/app/(app)/documents/documents-library";
+import { LIB_SELECT, toLibDocs } from "@/lib/documents-data";
 import { LinkTransactionsDialog, type LinkableTxn } from "@/components/transactions/link-transactions-dialog";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { createClient } from "@/lib/supabase/server";
@@ -22,11 +23,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const s = await requirePage();
   const supabase = await createClient();
-  const [{ data: c }, { data: txns }, { data: docs }, { data: types }] = await Promise.all([
+  const [{ data: c }, { data: txns }, { data: docs }, { data: types }, { data: os }, { data: folderRows }] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).is("deleted_at", null).maybeSingle(),
     supabase.from("transactions_list").select("*").eq("client_id", id).order("created_at", { ascending: false }),
-    supabase.from("documents").select("id,group_id,title,type_id,issue_date,expiry_date,is_current,created_at,transaction_id,folder,tag,document_types(name)").eq("client_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
+    supabase.from("documents").select(LIB_SELECT).eq("client_id", id).is("deleted_at", null).order("created_at", { ascending: false }),
     supabase.from("document_types").select("id,name").order("sort_order"),
+    supabase.from("office_settings").select("critical_days").single(),
+    supabase.from("document_folders").select("client_id,path").eq("client_id", id),
   ]);
   if (!c) notFound();
   const { data: others } = s.perms.has("txn.write")
@@ -54,12 +57,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   });
 
   const due = (txns ?? []).filter((t) => t.status !== "cancelled").reduce((a, t) => a + Number(t.remaining), 0);
-  const docRows: DocRow[] = (docs ?? []).map((d) => ({
-    ...(d as unknown as DocRow),
-    type_name: (d as unknown as { document_types: { name: string } | null }).document_types?.name ?? "",
-  }));
+  const { docs: libDocs, versions } = toLibDocs(docs ?? []);
   const wa = waNumber(c.whatsapp || c.phone);
-  const shareDocs = docRows.filter((d) => d.is_current).map((d) => ({ id: d.id, title: d.title }));
 
   return (
     <>
@@ -169,14 +168,15 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             </Card>
           )}
 
-          <DocumentsPanel
-            docs={docRows} types={types ?? []} clientId={c.id}
-            canWrite={s.perms.has("docs.write")} canDelete={s.perms.has("docs.delete")}
-            title="خزانة المستندات" moveTargets={moveTargets}
-          />
-          {s.perms.has("share.create") && shareDocs.length > 0 && (
-            <div className="flex justify-end"><ShareDialog scope="documents" clientId={c.id} documents={shareDocs} phone={c.whatsapp || c.phone} label="مشاركة مستندات محددة" /></div>
-          )}
+          <section id="documents" className="space-y-3">
+            <h2 className="text-base font-semibold">خزانة المستندات <span className="num text-sm font-normal text-ink-3">({libDocs.length})</span></h2>
+            <DocumentsLibrary
+              lockClientId={c.id} docs={libDocs} versions={versions} types={types ?? []} critical={os?.critical_days ?? 14}
+              canWrite={s.perms.has("docs.write")} canMove={s.perms.has("docs.move")} canOpen={s.perms.has("docs.open")} canDelete={s.perms.has("docs.delete")}
+              canDeleteClients={false} canConvert={s.perms.has("clients.write") && s.perms.has("docs.move")} canCreateClient={s.perms.has("clients.write")} canShare={s.perms.has("share.create")}
+              folderRows={(folderRows ?? []) as { client_id: string; path: string }[]} moveTargets={moveTargets}
+            />
+          </section>
         </div>
       </div>
     </>

@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Check, Copy, Download, ExternalLink, FolderPlus, Pencil, RefreshCw, Scissors, ClipboardPaste, Upload, MousePointerClick, ChevronLeft, ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, Search, Handshake, LayoutGrid, List as ListIcon, SlidersHorizontal, Table2, Trash2, User, Users, X } from "lucide-react";
+import { Building2, Check, Copy, Download, Ellipsis, ExternalLink, History, FolderPlus, Pencil, RefreshCw, Scissors, ClipboardPaste, Upload, MousePointerClick, ChevronLeft, ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, Search, Handshake, LayoutGrid, List as ListIcon, SlidersHorizontal, Table2, Trash2, User, Users, X } from "lucide-react";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Card, Empty } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/form";
@@ -13,6 +13,7 @@ import { deleteClientFolders, deleteDocuments, deleteFolderPaths, getSignedUrl, 
 import { ShareDialog } from "@/components/share/share-dialog";
 import { ConvertToClientDialog } from "@/components/documents/convert-to-client-dialog";
 import { DocumentPreviewButton } from "@/components/documents/document-preview";
+import { DocumentUploader } from "@/components/documents/document-uploader";
 import { DocumentEditDialog } from "@/components/documents/document-edit-dialog";
 import { NewFolderDialog } from "@/components/documents/new-folder-dialog";
 import { useContextMenu, type MenuItem } from "@/components/ui/context-menu";
@@ -21,8 +22,9 @@ import { MoveDocumentsDialog, type MoveTarget } from "@/components/documents/mov
 import { BUCKET_LABEL } from "@/lib/permissions";
 import { daysLabel, fmtDate } from "@/lib/utils";
 
+export type LibVersion = { id: string; group_id: string; expiry_date: string | null; created_at: string };
 export type LibDoc = {
-  id: string; client_id: string; transaction_id: string | null; title: string; issue_date: string | null; expiry_date: string | null;
+  id: string; group_id?: string; client_id: string; transaction_id: string | null; title: string; issue_date: string | null; expiry_date: string | null;
   mime_type: string; size_bytes: number; created_at: string; type_id: string; type_name: string; client_name: string; client_kind: string;
   client_parent_id: string | null; folder: string | null; tag: string | null; txn_ref: string | null;
 };
@@ -69,8 +71,8 @@ function FolderTile({ icon: Icon, name, count, alert, dim, hint, onClick, sel, c
 }
 
 export function DocumentsLibrary({
-  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ, initialOpen, canShare,
-}: { initialQ?: string; initialOpen?: { clientId: string; dirs: string[] }; canShare?: boolean; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
+  docs, types, critical, canWrite, canMove, canOpen, canDelete, canDeleteClients, canConvert, canCreateClient, folderRows, moveTargets, initialQ, initialOpen, canShare, lockClientId, versions,
+}: { lockClientId?: string; versions?: LibVersion[]; initialQ?: string; initialOpen?: { clientId: string; dirs: string[] }; canShare?: boolean; docs: LibDoc[]; types: { id: string; name: string }[]; critical: number; canWrite: boolean; canMove: boolean; canOpen: boolean; canDelete: boolean; canDeleteClients: boolean; canConvert: boolean; canCreateClient: boolean; folderRows: { client_id: string; path: string }[]; moveTargets: MoveTarget[] }) {
   const [q, setQ] = React.useState(initialQ ?? "");
   const [type, setType] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -101,7 +103,15 @@ export function DocumentsLibrary({
   const [view, setView] = React.useState<"cards" | "list" | "table">("cards");
   React.useEffect(() => { try { const v = localStorage.getItem("docview"); if (v === "cards" || v === "list" || v === "table") setView(v); } catch { /* ignore */ } }, []);
   const chooseView = (v: "cards" | "list" | "table") => { setView(v); try { localStorage.setItem("docview", v); } catch { /* ignore */ } };
-  const [loc, setLoc] = React.useState<Loc>([]);
+  /** When the library is shown inside one client's file, that client is the top of the tree. */
+  const baseLoc = React.useMemo<Loc>(() => {
+    if (!lockClientId) return [];
+    const c = moveTargets.find((t) => t.id === lockClientId);
+    if (!c) return [];
+    const p = c.parent_id ? moveTargets.find((t) => t.id === c.parent_id) : undefined;
+    return p ? [`k:${p.kind}`, `c:${p.id}`, "e", `c:${c.id}`] : [`k:${c.kind}`, `c:${c.id}`];
+  }, [lockClientId, moveTargets]);
+  const [loc, setLoc] = React.useState<Loc>(baseLoc);
 
   const tags = React.useMemo(() => [...new Set(docs.map((d) => d.tag).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "ar")), [docs]);
   const clientById = React.useMemo(() => new Map(moveTargets.map((t) => [t.id, t])), [moveTargets]);
@@ -125,7 +135,7 @@ export function DocumentsLibrary({
   }, [critical]);
 
   const filtersOn = !!type || !!status || !!tag;
-  const nameSearch = q.trim() !== "" && !wide && !filtersOn; // plain search: look at folder names only
+  const nameSearch = !lockClientId && q.trim() !== "" && !wide && !filtersOn; // plain search: look at folder names only
   const searching = (q.trim() !== "" && !nameSearch) || filtersOn;
   const locFor = React.useCallback((id: string, dirs: string[] = []): Loc => {
     const c = clientById.get(id);
@@ -136,7 +146,7 @@ export function DocumentsLibrary({
   }, [clientById]);
   // arriving from search: open that folder straight away
   React.useEffect(() => {
-    if (!initialOpen) return;
+    if (!initialOpen || lockClientId) return;
     const l = locFor(initialOpen.clientId, initialOpen.dirs);
     if (l.length) setLoc(l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,6 +214,9 @@ export function DocumentsLibrary({
   const [clip, setClip] = React.useState<{ mode: "cut" | "copy"; docs: string[]; folders: { clientId: string; path: string }[] } | null>(null);
   const [newFolderOpen, setNewFolderOpen] = React.useState(false);
   const [editDoc, setEditDoc] = React.useState<LibDoc | null>(null);
+  const [renewDoc, setRenewDoc] = React.useState<LibDoc | null>(null);
+  const [historyDoc, setHistoryDoc] = React.useState<LibDoc | null>(null);
+  const oldVersions = (d: LibDoc) => (versions ?? []).filter((v) => v.group_id === d.group_id).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const [renaming, setRenaming] = React.useState<{ clientId: string; path: string } | null>(null);
   const [renameVal, setRenameVal] = React.useState("");
   const folderDocIds = (cid: string, path: string) => (byClient.get(cid) ?? []).filter((d) => { const f = (d.folder ?? "").split("/").filter(Boolean).join("/"); return f === path || f.startsWith(path + "/"); }).map((d) => d.id);
@@ -239,17 +252,22 @@ export function DocumentsLibrary({
     toast.success("تم الحذف");
     router.refresh();
   }
+  const moreBtn = (d: LibDoc) => (canOpen || canWrite || canDelete) ? (
+    <button type="button" aria-label="المزيد" title="المزيد" onClick={(e) => cm.show(e, docMenu(d))} className="flex size-9 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-mute-soft hover:text-ink"><Ellipsis className="size-5" /></button>
+  ) : null;
   const hintPaste = "افتح المجلد الهدف واضغط بالزر الأيمن في مكان فارغ ثم «لصق»";
   const docMenu = (d: LibDoc): MenuItem[] => [
     ...(canOpen ? [{ label: "فتح في صفحة جديدة", icon: <ExternalLink />, onSelect: () => openDoc(d.id) }, { label: "تحميل", icon: <Download />, onSelect: () => openDoc(d.id, true) }] : []),
     ...(canWrite ? [sep, { label: "تعديل البيانات", icon: <Pencil />, onSelect: () => setEditDoc(d) }] : []),
+    ...(canWrite && d.expiry_date ? [{ label: "رفع النسخة المجددة", icon: <RefreshCw />, onSelect: () => setRenewDoc(d) }] : []),
+    ...(oldVersions(d).length ? [{ label: "النسخ السابقة", hint: String(oldVersions(d).length), icon: <History />, onSelect: () => setHistoryDoc(d) }] : []),
     ...(canWrite && canMove ? [
       { label: "قص", icon: <Scissors />, onSelect: () => { setClip({ mode: "cut", docs: [d.id], folders: [] }); toast.success(`تم القص. ${hintPaste}`); } },
       { label: "نسخ", icon: <Copy />, onSelect: () => { setClip({ mode: "copy", docs: [d.id], folders: [] }); toast.success(`تم النسخ. ${hintPaste}`); } },
     ] : []),
     ...((canDelete || canMove || canConvert) ? [{ label: "تحديد عدة مستندات", icon: <MousePointerClick />, onSelect: () => { setSelecting(true); setPickedDocs(new Set([d.id])); } }] : []),
     sep,
-    { label: "فتح ملف العميل", icon: <User />, onSelect: () => router.push(`/clients/${d.client_id}`) },
+    ...(d.client_id !== lockClientId ? [{ label: "فتح ملف العميل", icon: <User />, onSelect: () => router.push(`/clients/${d.client_id}`) }] : []),
     ...(d.transaction_id ? [{ label: `فتح المعاملة ${d.txn_ref ?? ""}`.trim(), icon: <FileText />, onSelect: () => router.push(`/transactions/${d.transaction_id}`) }] : []),
     ...(canDelete ? [sep, { label: "حذف", icon: <Trash2 />, danger: true, onSelect: () => removeDoc(d) }] : []),
   ];
@@ -346,7 +364,7 @@ export function DocumentsLibrary({
           if (!sub.has(next)) sub.set(next, []);
         }
       });
-      const emps = !prefix ? employeesOf.get(client.id) ?? [] : [];
+      const emps = !prefix && !lockClientId ? employeesOf.get(client.id) ?? [] : [];
       const empDocs = emps.flatMap((e) => byClient.get(e.id) ?? []);
       const areaMenu: MenuItem[] = [
         ...(canWrite ? [{ label: "مجلد جديد", icon: <FolderPlus />, onSelect: () => setNewFolderOpen(true) }, { label: "رفع مستند هنا", icon: <Upload />, onSelect: () => router.push(`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`) }] : []),
@@ -361,6 +379,12 @@ export function DocumentsLibrary({
       ];
       return (
         <div className="min-h-[55vh] space-y-4" {...cm.bind(areaMenu)}>
+          {canWrite && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setNewFolderOpen(true)}><FolderPlus /> مجلد جديد</Button>
+              <Button asChild size="sm"><Link href={`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`}><Upload /> رفع مستند{prefix ? " هنا" : ""}</Link></Button>
+            </div>
+          )}
           {(emps.length > 0 || sub.size > 0) && (
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {emps.length > 0 && <FolderTile icon={Users} name="الموظفون" count={empDocs.length} alert={health(empDocs)} sel={folderSel(`e${client.id}`, empDocs.map((d) => d.id))} onClick={() => go("e")} ctx={cm.bind([{ label: "فتح", icon: <FolderOpen />, onSelect: () => go("e") }])} />}
@@ -374,7 +398,7 @@ export function DocumentsLibrary({
           ) : emps.length === 0 && sub.size === 0 ? (
             <Card><Empty icon={<FolderOpen />} title="هذا المجلد فارغ" /></Card>
           ) : null}
-          {!prefix && <Link href={`/clients/${client.id}`} className="inline-block text-sm text-navy hover:underline">فتح ملف «{client.name}» الكامل (المعاملات والفواتير)</Link>}
+          {!prefix && !lockClientId && <Link href={`/clients/${client.id}`} className="inline-block text-sm text-navy hover:underline">فتح ملف «{client.name}» الكامل (المعاملات والفواتير)</Link>}
         </div>
       );
     }
@@ -404,7 +428,8 @@ export function DocumentsLibrary({
                   {b ? <div className="mt-1"><Badge tone={STATUS_TONE[b.key]}>{BUCKET_LABEL[b.key]} · {daysLabel(b.days)}</Badge></div> : <div className="mt-1 text-xs text-ink-3">بدون تاريخ انتهاء</div>}
                 </div>
                 <div className="flex items-center justify-between border-t border-line px-1 py-1">
-                  {canOpen && <DocumentPreviewButton id={d.id} />}
+                  {canOpen ? <DocumentPreviewButton id={d.id} /> : <span />}
+                  {moreBtn(d)}
                 </div>
               </div>
             );
@@ -436,7 +461,7 @@ export function DocumentsLibrary({
                       <td className="px-3 py-2.5 text-ink-2 num">{size(d.size_bytes)}</td>
                       <td className="px-3 py-2.5 text-ink-2 num">{fmtDate(d.created_at)}</td>
                       <td className="px-2 py-1.5"><div className="flex items-center justify-end">
-                        {canOpen && <DocumentPreviewButton id={d.id} />}
+                        {canOpen && <DocumentPreviewButton id={d.id} />}{moreBtn(d)}
                       </div></td>
                     </tr>
                   );
@@ -471,7 +496,7 @@ export function DocumentsLibrary({
         </div>
         {b && <Badge tone={STATUS_TONE[b.key]}>{BUCKET_LABEL[b.key]} · {daysLabel(b.days)}</Badge>}
         <div className="flex items-center">
-          {canOpen && <DocumentPreviewButton id={d.id} />}
+          {canOpen && <DocumentPreviewButton id={d.id} />}{moreBtn(d)}
         </div>
       </li>
     );
@@ -555,7 +580,7 @@ export function DocumentsLibrary({
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" autoComplete="off" placeholder={wide ? "بحث موسع: المجلدات والمستندات" : "ابحث باسم مجلد أو عميل"} className={q || searching ? "px-9" : "ps-9"} />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" autoComplete="off" placeholder={lockClientId ? "ابحث في مستندات هذا الملف" : wide ? "بحث موسع: المجلدات والمستندات" : "ابحث باسم مجلد أو عميل"} className={q || searching ? "px-9" : "ps-9"} />
             {(searching || nameSearch) && (
               <button type="button" onClick={() => { setQ(""); setType(""); setStatus(""); setTag(""); setWide(false); }} aria-label="مسح البحث" className="absolute end-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 hover:bg-mute-soft"><X className="size-4" /></button>
             )}
@@ -575,10 +600,10 @@ export function DocumentsLibrary({
         </div>
         {panel && (
           <div className="grid gap-2 rounded-card border border-line bg-surface p-3 sm:grid-cols-3">
-            <label className="flex items-center gap-2 text-[15px] sm:col-span-3">
+            {!lockClientId && <label className="flex items-center gap-2 text-[15px] sm:col-span-3">
               <input type="checkbox" checked={wide} onChange={(e) => setWide(e.target.checked)} className="size-5 accent-navy" />
               بحث موسع: يبحث أيضاً في أسماء المستندات داخل المجلدات
-            </label>
+            </label>}
             <Select value={type} onChange={(e) => setType(e.target.value)} aria-label="النوع"><option value="">كل الأنواع</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
             <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
               <option value="">كل الحالات</option>
@@ -622,13 +647,13 @@ export function DocumentsLibrary({
       ) : (
         <>
           {/* breadcrumb */}
-          {loc.length > 0 && (
+          {loc.length > baseLoc.length && (
             <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="المسار">
-              <Button type="button" size="sm" variant="outline" onClick={() => setLoc((l) => l.slice(0, -1))}><ChevronRight /> رجوع</Button>
-              {crumbs.map((c, i) => (
+              <Button type="button" size="sm" variant="outline" onClick={() => setLoc((l) => (l.length > baseLoc.length ? l.slice(0, -1) : l))}><ChevronRight /> رجوع</Button>
+              {crumbs.slice(baseLoc.length).map((c, i, arr) => (
                 <React.Fragment key={i}>
                   {i > 0 && <ChevronLeft className="size-3.5 text-ink-3" />}
-                  {i === crumbs.length - 1 ? <span className="px-1 font-semibold" dir="auto">{c.label}</span> : <button type="button" onClick={() => setLoc(loc.slice(0, c.at))} className="rounded px-1 text-navy hover:underline" dir="auto">{c.label}</button>}
+                  {i === arr.length - 1 ? <span className="px-1 font-semibold" dir="auto">{c.label}</span> : <button type="button" onClick={() => setLoc(loc.slice(0, c.at))} className="rounded px-1 text-navy hover:underline" dir="auto">{c.label}</button>}
                 </React.Fragment>
               ))}
             </nav>
@@ -643,11 +668,34 @@ export function DocumentsLibrary({
             </div>
           )}
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
+          {!lockClientId && loc.length === 0 && docs.length > 0 && (
+            <section className="space-y-2 pt-1">
+              <h3 className="text-sm font-semibold text-ink-2">أحدث المستندات المضافة</h3>
+              {renderFiles(docs.slice(0, 12), true)}
+            </section>
+          )}
         </>
       )}
       {cm.menu}
       {client && canWrite && <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} clientId={client.id} parentPath={prefix} canAddEmployee={!prefix && client.kind === "company"} canCreateClient={canCreateClient} />}
       {editDoc && <DocumentEditDialog key={editDoc.id} open onOpenChange={(o) => { if (!o) setEditDoc(null); }} canDelete={canDelete} companies={canConvert ? companies : undefined} doc={editDoc} clientId={editDoc.client_id} types={types} folder={editDoc.folder ?? ""} tag={editDoc.tag ?? ""} />}
+      <Dialog open={!!renewDoc} onOpenChange={(o) => { if (!o) setRenewDoc(null); }}>
+        <DialogContent title="رفع النسخة المجددة" description="تُؤرشف النسخة القديمة في السجل ويُغلق التنبيه تلقائياً">
+          {renewDoc && <DocumentUploader types={types} clientId={renewDoc.client_id} transactionId={renewDoc.transaction_id ?? undefined} renewOf={{ id: renewDoc.id, typeId: renewDoc.type_id }} onDone={() => { setRenewDoc(null); router.refresh(); }} />}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!historyDoc} onOpenChange={(o) => { if (!o) setHistoryDoc(null); }}>
+        <DialogContent title={`النسخ السابقة — ${historyDoc?.title ?? ""}`}>
+          <ul className="space-y-1.5 text-sm">
+            {historyDoc && oldVersions(historyDoc).map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-2 rounded-md bg-bg px-3 py-2">
+                <span>نسخة سابقة{o.expiry_date ? <> · انتهت <span className="num">{fmtDate(o.expiry_date)}</span></> : ""} · أضيفت <span className="num">{fmtDate(o.created_at)}</span></span>
+                <DocumentPreviewButton id={o.id} />
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!renaming} onOpenChange={(o) => { if (!o) setRenaming(null); }}>
         <DialogContent title="إعادة تسمية المجلد">
           <form className="space-y-3" onSubmit={async (e) => {
