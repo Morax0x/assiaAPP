@@ -367,6 +367,9 @@ export function DocumentsLibrary({
       });
       const emps = !prefix && !lockClientId ? employeesOf.get(client.id) ?? [] : [];
       const empDocs = emps.flatMap((e) => byClient.get(e.id) ?? []);
+      const below = own.filter((d) => { const f = (d.folder ?? "").split("/").filter(Boolean).join("/"); return prefix === "" || f === prefix || f.startsWith(prefix + "/"); });
+      // everything under here, newest first, so opening a file always shows all of its documents
+      const everything = [...below, ...(prefix ? [] : empDocs)].sort((a, b) => b.created_at.localeCompare(a.created_at));
       const areaMenu: MenuItem[] = [
         ...(canWrite ? [{ label: "مجلد جديد", icon: <FolderPlus />, onSelect: () => setNewFolderOpen(true) }, { label: "رفع مستند هنا", icon: <Upload />, onSelect: () => router.push(`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`) }] : []),
         ...(canWrite ? [{ label: "رفع مجلد كامل", icon: <FolderPlus />, onSelect: () => router.push("/documents/import") }] : []),
@@ -394,8 +397,11 @@ export function DocumentsLibrary({
               ))}
             </div>
           )}
-          {files.length > 0 ? (
-            renderFiles(files)
+          {everything.length > 0 ? (
+            <div className="space-y-2">
+              {(sub.size > 0 || emps.length > 0) && <div className="text-sm font-semibold text-ink-2">كل المستندات (<span className="num">{everything.length}</span>)</div>}
+              {renderFiles(everything, everything.some((d) => d !== files.find((f) => f.id === d.id)))}
+            </div>
           ) : emps.length === 0 && sub.size === 0 ? (
             <Card><Empty icon={<FolderOpen />} title="هذا المجلد فارغ" /></Card>
           ) : null}
