@@ -13,13 +13,17 @@ export const metadata = { title: "المستحقات" };
 export default async function ReceivablesPage() {
   await requirePage("receivables.view");
   const supabase = await createClient();
-  const [{ data: rows }] = await Promise.all([
-    supabase.from("transactions_list").select("*").neq("status", "cancelled").gt("remaining", 0).order("created_at")
+  const [{ data: rows }, { data: cl }] = await Promise.all([
+    supabase.from("transactions_list").select("*").neq("status", "cancelled").gt("remaining", 0).order("created_at"),
+    supabase.from("clients").select("id,name,parent_id"),
   ]);
+  const cname = new Map((cl ?? []).map((c) => [c.id as string, c.name as string]));
+  const parentOf = new Map((cl ?? []).map((c) => [c.id as string, (c.parent_id ?? null) as string | null]));
   type TL = { id: string; ref_no: string; title: string; created_at: string; payment_status: string; remaining: number; client_id: string; client_name: string };
   const groups = new Map<string, { name: string; id: string; total: number; items: TL[] }>();
   ((rows ?? []) as TL[]).forEach((r) => {
-    const g = groups.get(r.client_id) ?? { name: r.client_name, id: r.client_id, total: 0, items: [] };
+    const pid = parentOf.get(r.client_id);
+    const g = groups.get(r.client_id) ?? { name: pid && cname.get(pid) ? `${r.client_name} — موظف في ${cname.get(pid)}` : r.client_name, id: r.client_id, total: 0, items: [] };
     g.total += Number(r.remaining);
     g.items.push(r);
     groups.set(r.client_id, g);

@@ -50,12 +50,17 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     : { data: [] as { client_id: string; expiry_date: string | null }[] };
   const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   const kidStats = new Map<string, { n: number; urgent: number }>();
+  const kidDue = new Map<string, number>();
   (kidDocs ?? []).forEach((d) => {
     const st = kidStats.get(d.client_id) ?? { n: 0, urgent: 0 };
     st.n++; if (d.expiry_date && d.expiry_date <= soon) st.urgent++;
     kidStats.set(d.client_id, st);
   });
 
+  if (kidIds.length) {
+    const { data: kt } = await supabase.from("transactions_list").select("client_id,remaining,status").in("client_id", kidIds);
+    (kt ?? []).filter((t) => t.status !== "cancelled").forEach((t) => kidDue.set(t.client_id, (kidDue.get(t.client_id) ?? 0) + Number(t.remaining)));
+  }
   const due = (txns ?? []).filter((t) => t.status !== "cancelled").reduce((a, t) => a + Number(t.remaining), 0);
   const { docs: libDocs, versions } = toLibDocs(docs ?? []);
   const wa = waNumber(c.whatsapp || c.phone);
@@ -107,7 +112,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             </dl>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-ink-3">إجمالي المستحق (الآجل)</div>
+            <div className="text-xs text-ink-3">المستحق على هذا الملف نفسه (الآجل)</div>
             <div className={`mt-1 text-2xl font-semibold ${due > 0 ? "text-bad" : "text-ok"}`}><span className="num">{money(due)}</span></div>
           </Card>
           {s.perms.has("clients.delete") && (
@@ -157,6 +162,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                       <li key={k.id}>
                         <Link href={`/clients/${k.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-bg">
                           <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium">{k.name}</div><div className="text-xs text-ink-3 num">{k.phone || "—"}</div></div>
+                          {(kidDue.get(k.id) ?? 0) > 0 && <span className="text-sm font-medium text-bad">عليه <span className="num">{money(kidDue.get(k.id) ?? 0)}</span></span>}
                           {st.urgent > 0 && <Badge tone="warn">{st.urgent} تحتاج تجديداً</Badge>}
                           <span className="text-sm text-ink-3"><span className="num">{st.n}</span> مستند</span>
                         </Link>
