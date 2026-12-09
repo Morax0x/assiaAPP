@@ -56,6 +56,8 @@ async function init() {
   const hasExt = await db.query(`select 1 from information_schema.columns where table_name='accounts' and column_name='is_external'`);
   if (!hasExt.rows.length) await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0029_external_accounts_and_report.sql"), "utf8")).catch(() => {});
 
+  await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0030_split_client_payment.sql"), "utf8")).catch(() => {});
+
   const fkRows = await db.query<{ table_name: string; column_name: string; foreign_table: string }>(`
     select tc.table_name, kcu.column_name, ccu.table_name as foreign_table
     from information_schema.table_constraints tc

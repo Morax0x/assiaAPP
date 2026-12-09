@@ -154,7 +154,8 @@ export async function recordPayment(txnId: string, fd: FormData): Promise<Result
     await requireAction("txn.write");
     const p = paySchema.parse(formObj(fd));
     const supabase = await createClient();
-    const { error } = await supabase.rpc("record_client_payment", {
+    // an amount bigger than this transaction's balance is spread over the client's other unpaid transactions
+    const { error } = await supabase.rpc("record_client_payment_split", {
       p_txn: txnId, p_account: p.account_id, p_amount: p.amount, p_method: p.method, p_note: emptyToNull(p.note),
       p_occurred_at: emptyToNull(p.occurred_at), p_reference: emptyToNull(p.reference_no), p_receipt: emptyToNull(p.receipt_path), p_paid_by: emptyToNull(p.paid_by),
     });
