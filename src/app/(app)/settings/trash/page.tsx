@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { fmtDateTime } from "@/lib/utils";
 import { RestoreButton } from "./restore-button";
+import { EmptyTrashButton } from "./empty-button";
 
 export const metadata = { title: "سلة المحذوفات" };
 
@@ -26,7 +27,10 @@ export default async function TrashPage() {
   const total = groups.reduce((a, g) => a + g.rows.length, 0);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink-3">لا يُحذف شيء نهائياً. يمكنك استرجاع أي سجل محذوف من هنا، وتبقى حركاته المالية محفوظة. استرجاع ملف عميل يُرجع معه موظفيه ومستنداته التي حُذفت معه، واسترجاع مستند يُرجع ملف صاحبه إن كان محذوفاً.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="min-w-0 flex-1 text-sm text-ink-3">يُمسح المستند وملف العميل المحذوف تلقائياً من السلة بعد 30 يوماً (ومعه ملفه المخزن)، أو تمسحه أنت بنفسك بعد التأكيد. استرجاع ملف عميل يُرجع معه موظفيه ومستنداته، والمعاملات وحركاتها المالية لا تُمسح أبداً.</p>
+        {total > 0 && (p.has("docs.delete") || p.has("clients.delete")) && <EmptyTrashButton />}
+      </div>
       {total === 0 ? (
         <Card><Empty icon={<Trash2 />} title="السلة فارغة" /></Card>
       ) : (

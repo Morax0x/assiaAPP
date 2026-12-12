@@ -121,8 +121,6 @@ export function DocumentsLibrary({
     docs.forEach((d) => { const a = m.get(d.client_id); if (a) a.push(d); else m.set(d.client_id, [d]); });
     return m;
   }, [docs]);
-  /** Documents whose client file is not in the tree (deleted client): shown in the list below so nothing is ever invisible. */
-  const orphans = React.useMemo(() => (lockClientId ? [] : docs.filter((d) => !clientById.has(d.client_id))), [docs, clientById, lockClientId]);
   const employeesOf = React.useMemo(() => {
     const m = new Map<string, MoveTarget[]>();
     moveTargets.forEach((t) => { if (t.parent_id) { const a = m.get(t.parent_id); if (a) a.push(t); else m.set(t.parent_id, [t]); } });
@@ -691,12 +689,6 @@ export function DocumentsLibrary({
             </div>
           )}
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
-          {!lockClientId && loc.length === 0 && orphans.length > 0 && (
-            <Card className="border-warn p-3 text-sm">
-              <div className="font-semibold text-warn"><b className="num">{orphans.length}</b> مستند ملف صاحبه محذوف أو غير ظاهر — لم يضع منها شيء</div>
-              <p className="mt-1 text-ink-2">استرجع ملف العميل من «الإعدادات › سلة المحذوفات» فيعود معه مجلده كاملاً، أو انقل هذه المستندات إلى ملف آخر من قائمة النقل.</p>
-            </Card>
-          )}
           {!lockClientId && loc.length === 0 && docs.length > 0 && (
             <section className="space-y-2 pt-1">
               <h3 className="text-sm font-semibold text-ink-2">كل المستندات (الأحدث أولاً) <span className="num font-normal text-ink-3">({docs.length})</span></h3>

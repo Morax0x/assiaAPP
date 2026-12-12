@@ -32,6 +32,17 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
       .order("occurred_at", { ascending: false }).limit(500)).data as typeof entries;
   }
   const accounts = (bal ?? []).map((b) => ({ id: b.account_id as string, name: b.name as string, kind: b.kind as string, balance: Number(b.balance), external: !!(extAcc ?? []).find((x) => x.id === b.account_id)?.is_external }));
+  // what each outside account has received / paid out in total (the cards below show it next to the balance)
+  const extIds = (extAcc ?? []).filter((x) => x.is_external).map((x) => x.id as string);
+  const extTotals = new Map<string, { in: number; out: number; n: number }>();
+  if (extIds.length) {
+    const { data: ex } = await supabase.from("ledger_entries").select("account_id,direction,amount").in("account_id", extIds).is("voided_at", null);
+    ((ex ?? []) as { account_id: string; direction: string; amount: number }[]).forEach((e) => {
+      const t = extTotals.get(e.account_id) ?? { in: 0, out: 0, n: 0 };
+      if (e.direction === "in") t.in += Number(e.amount); else t.out += Number(e.amount);
+      t.n++; extTotals.set(e.account_id, t);
+    });
+  }
   const canWrite = s.perms.has("treasury.write");
   const ICON = { cash: Banknote, bank: CreditCard, other: Landmark } as const;
 
@@ -70,6 +81,8 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
               <Card key={a.id} className="border-dashed p-4">
                 <div className="flex items-center gap-2 text-sm text-ink-2"><Landmark className="size-4 text-warn" strokeWidth={1.75} />{a.name}</div>
                 <div className="mt-2 text-xl font-semibold"><span className="num">{money(a.balance)}</span></div>
+                <div className="mt-1 text-xs text-ink-3">وارد <span className="num">{money(extTotals.get(a.id)?.in ?? 0, "")}</span> · صادر <span className="num">{money(extTotals.get(a.id)?.out ?? 0, "")}</span> · <span className="num">{extTotals.get(a.id)?.n ?? 0}</span> حركة</div>
+                <Link href={`/treasury/statement?account=${a.id}`} className="mt-1 inline-block text-xs text-navy hover:underline">كشف حساب</Link>
               </Card>
             ))}
           </div>
