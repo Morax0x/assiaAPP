@@ -35,17 +35,18 @@ const PAGE = 25;
 
 type SortKey = "created_at" | "client_name" | "total" | "remaining";
 
-export function TransactionsTable({ rows, clients, staff, canFees = true }: { rows: TxnRow[]; clients: Opt[]; staff: Opt[]; canFees?: boolean }) {
+export function TransactionsTable({ rows, clients, staff, canFees = true, openOnly = false }: { rows: TxnRow[]; clients: Opt[]; staff: Opt[]; canFees?: boolean; openOnly?: boolean }) {
   const [q, setQ] = React.useState("");
-  const [status, setStatus] = React.useState("");
+  // arriving from "in progress" on the home page: only new + in-progress transactions, whatever their date
+  const [status, setStatus] = React.useState(openOnly ? "open" : "");
   const [pay, setPay] = React.useState("");
   const [method, setMethod] = React.useState("");
   const [client, setClient] = React.useState("");
   const [assignee, setAssignee] = React.useState("");
   // opens on "this month" so the list starts with what matters now
-  const [preset, setPreset] = React.useState("month");
-  const [from, setFrom] = React.useState(() => range("month")[0]);
-  const [to, setTo] = React.useState(() => range("month")[1]);
+  const [preset, setPreset] = React.useState(openOnly ? "" : "month");
+  const [from, setFrom] = React.useState(() => range(openOnly ? "" : "month")[0]);
+  const [to, setTo] = React.useState(() => range(openOnly ? "" : "month")[1]);
   const [sort, setSort] = React.useState<{ k: SortKey; dir: 1 | -1 }>({ k: "created_at", dir: -1 });
   const [page, setPage] = React.useState(0);
 
@@ -53,7 +54,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
   const data = React.useMemo(() => {
     const t = q.trim().toLowerCase();
     const list = rows.filter((r) =>
-      (!status || r.status === status) && (!pay || r.payment_status === pay) && (!method || r.method === method) &&
+      (!status || (status === "open" ? r.status === "new" || r.status === "in_progress" : r.status === status)) && (!pay || r.payment_status === pay) && (!method || r.method === method) &&
       (!client || r.client_id === client) && (!assignee || r.assignee_id === assignee) &&
       (!from || r.created_at.slice(0, 10) >= from) && (!to || r.created_at.slice(0, 10) <= to) &&
       (!t || r.ref_no.toLowerCase().includes(t) || r.title.toLowerCase().includes(t) || r.client_name.toLowerCase().includes(t) || (r.service_name ?? "").toLowerCase().includes(t)));
@@ -93,6 +94,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true }: { ro
           </div>
           <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }} aria-label="الحالة">
             <option value="">كل حالات المعاملة</option>
+            <option value="open">جديدة وقيد الإجراء</option>
             {Object.entries(TXN_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
           <Select value={pay} onChange={(e) => { setPay(e.target.value); setPage(0); }} aria-label="حالة الدفع">

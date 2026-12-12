@@ -40,6 +40,7 @@ export const viewport: Viewport = {
   themeColor: "#0a1c37",
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1, // stops the phone from zooming into a field when it is tapped (that zoom pushed the page off-screen)
   viewportFit: "cover",
 };
 

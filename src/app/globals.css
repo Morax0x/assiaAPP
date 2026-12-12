@@ -96,8 +96,11 @@ html {
   background: radial-gradient(900px 340px at 85% -80px, color-mix(in srgb, var(--color-navy) 9%, transparent), transparent 70%) no-repeat, var(--color-bg);
   color: var(--color-ink);
 }
+html { overflow-x: hidden; max-width: 100%; }
 body {
+  overflow-x: hidden;
   overflow-x: clip;
+  max-width: 100%;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -108,6 +111,12 @@ body {
 }
 h1, h2, h3 { text-wrap: balance; }
 input, select, textarea, button { font-family: inherit; font-size: inherit; }
+/* phones zoom into any field smaller than 16px when tapped and leave the page shifted: keep fields at 16px there */
+@media (max-width: 767px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}
+/* a flex/grid parent never lets the page content grow wider than the screen */
+main { min-width: 0; }
 .num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
 select {
   background-color: var(--color-surface);

@@ -94,7 +94,7 @@ export default async function DashboardPage() {
   const liquid = cash !== null && bank !== null ? cash + bank : null;
   const cashPct = liquid && liquid > 0 ? Math.max(0, Math.min(100, Math.round((cash! / liquid) * 100))) : 50;
   const tiles = [
-    { href: "/transactions", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة في المجموع`, icon: FileText, hot: false },
+    { href: "/transactions?status=open", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة في المجموع`, icon: FileText, hot: false },
     { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, hot: false },
     { href: "/documents", label: "المستندات", n: docCount ?? 0, sub: "مستند محفوظ", icon: FolderOpen, hot: false },
     { href: "/notes", label: "الملاحظات", n: noteCount ?? 0, sub: "ملاحظة مدوّنة", icon: StickyNote, hot: false },

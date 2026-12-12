@@ -10,7 +10,8 @@ import { ExportButton } from "@/components/import-export/export-button";
 
 export const metadata = { title: "المعاملات" };
 
-export default async function TransactionsPage() {
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const { status } = await searchParams;
   const s = await requirePage();
   const supabase = await createClient();
   const [{ data: rows }, { data: extra }, { data: clients }, { data: staff }] = await Promise.all([
@@ -39,6 +40,8 @@ export default async function TransactionsPage() {
         rows={(rows ?? []).map((r) => { const x = xmap.get(r.id as string); const hide = !s.perms.has("txn.fees"); return { ...r, govt_fees: hide ? 0 : r.govt_fees, office_fee: hide ? 0 : r.office_fee, canFees: !hide, service_name: x?.service_name ?? null, method: x?.method ?? null, paid_on: x?.paid_on ?? null } as TxnRow; })}
         clients={(clients ?? []).map((c) => ({ id: c.id, name: c.name }))}
         canFees={s.perms.has("txn.fees")}
+        openOnly={status === "open"}
+        key={status ?? ""}
         staff={(staff ?? []).map((p) => ({ id: p.id, name: p.full_name }))}
       />
     </>
