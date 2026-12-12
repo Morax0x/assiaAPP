@@ -178,7 +178,7 @@ export async function saveAccount(fd: FormData): Promise<Result> {
       const { error } = await supabase.from("accounts").update({ name: v.name, is_external: v.is_external === "on" }).eq("id", v.id);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from("accounts").insert({ name: v.name, kind: v.is_external === "on" ? "other" : v.kind, opening_balance: v.opening_balance, is_external: v.is_external === "on" });
+      const { error } = await supabase.from("accounts").insert({ name: v.name, kind: v.is_external === "on" ? "other" : v.kind, opening_balance: v.is_external === "on" ? 0 : v.opening_balance, is_external: v.is_external === "on" });
       if (error) throw error;
     }
     done();

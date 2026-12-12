@@ -48,7 +48,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const r = (data ?? {}) as Rep;
   const accounts = (r.accounts ?? []).map((a) => ({ ...a, opening: n(a.opening), in: n(a.in), out: n(a.out), transfers: n(a.transfers), adjust: n(a.adjust), closing: n(a.closing) }));
   const office = accounts.filter((a) => !a.external);
-  const external = accounts.filter((a) => a.external && (a.in || a.out || a.closing));
+  const external = accounts.filter((a) => a.external && (a.in || a.out));
 
   // movements / invoices behind the figure the user tapped
   const accountId = show.startsWith("account:") ? show.slice(8) : null;
@@ -130,7 +130,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <div className="mb-2 text-sm font-semibold">حسابات خارج المكتب <span className="font-normal text-ink-3">— غير محسوبة في كاش المكتب</span></div>
             <ul className="divide-y divide-line text-sm">
               {external.map((a) => (
-                <li key={a.id}><Link href={href(`account:${a.id}`)} className="flex items-center justify-between py-2 hover:text-navy"><span>{a.name}</span><span className="num">دخل {money(a.in)} · الرصيد {money(a.closing)}</span></Link></li>
+                <li key={a.id}><Link href={href(`account:${a.id}`)} className="flex items-center justify-between py-2 hover:text-navy"><span>{a.name}</span><span className="num">دخل {money(a.in)}</span></Link></li>
               ))}
             </ul>
           </Card>

@@ -14,12 +14,10 @@ const KIND = { cash: "كاش", bank: "بنك / بطاقة", other: "أخرى" } 
 export default async function AccountsSettings() {
   await requirePage("settings.manage");
   const supabase = await createClient();
-  const [{ data: accounts }, { data: cats }, { data: bals }] = await Promise.all([
+  const [{ data: accounts }, { data: cats }] = await Promise.all([
     supabase.from("accounts").select("*").order("created_at"),
     supabase.from("expense_categories").select("*").order("name"),
-    supabase.from("account_balances").select("account_id,balance"),
   ]);
-  const balOf = new Map(((bals ?? []) as { account_id: string; balance: number }[]).map((b) => [b.account_id, Number(b.balance)]));
   return (
     <div className="space-y-4">
       <Card>
@@ -31,7 +29,7 @@ export default async function AccountsSettings() {
                 <Field label="اسم الحساب"><Input name="name" required /></Field>
                 <Field label="النوع"><Select name="kind" defaultValue="bank"><option value="cash">كاش</option><option value="bank">بنك / بطاقة</option><option value="other">أخرى</option></Select></Field>
                 <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="is_external"  className="mt-1 size-4" /><span><b>حساب خارج المكتب</b> (مثل حساب المدير)<br /><span className="text-xs text-ink-3">تُسجَّل فيه الدفعات على المعاملات لكنها لا تدخل كاش المكتب ولا البطاقة ولا صافي التقارير.</span></span></label>
-                <Field label="الرصيد الافتتاحي" hint="لا يمكن تعديله لاحقاً، استخدم الجرد للتسوية" className="sm:col-span-2"><Input name="opening_balance" type="number" step="0.01" defaultValue="0" dir="ltr" className="text-start" /></Field>
+                <Field label="الرصيد الافتتاحي" hint="لا يمكن تعديله لاحقاً، استخدم الجرد للتسوية. يُتجاهل للحساب الخارجي: لا رصيد له" className="sm:col-span-2"><Input name="opening_balance" type="number" step="0.01" defaultValue="0" dir="ltr" className="text-start" /></Field>
               </div>
             </ActionDialog>
           }
@@ -41,8 +39,7 @@ export default async function AccountsSettings() {
             <li key={a.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <span className="flex-1 font-medium">{a.name}</span>
               {a.is_external ? <Badge tone="warn">خارج المكتب</Badge> : <Badge tone="navy">{KIND[a.kind as keyof typeof KIND]}</Badge>}
-              <span className="text-xs text-ink-3">افتتاحي <span className="num">{money(a.opening_balance)}</span></span>
-              <span className="text-sm font-semibold">الرصيد الآن <span className="num">{money(balOf.get(a.id) ?? a.opening_balance)}</span></span>
+              {!a.is_external && <span className="text-xs text-ink-3">افتتاحي <span className="num">{money(a.opening_balance)}</span></span>}
               <ActionDialog title="تعديل الحساب" trigger={<Pencil />} triggerProps={{ size: "icon", variant: "ghost" }} action={saveAccount}>
                 <input type="hidden" name="id" value={a.id} /><input type="hidden" name="kind" value={a.kind} />
                 <Field label="اسم الحساب"><Input name="name" defaultValue={a.name} required /></Field>

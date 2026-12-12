@@ -18,7 +18,7 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
   await requirePage("treasury.view");
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: accounts } = await supabase.from("accounts").select("id,name").order("created_at");
+  const { data: accounts } = await supabase.from("accounts").select("id,name").eq("is_external", false).order("created_at");
   const account = sp.account ?? accounts?.[0]?.id ?? "";
   const now = new Date();
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1)));
