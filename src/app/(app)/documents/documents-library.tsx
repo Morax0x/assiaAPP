@@ -121,6 +121,8 @@ export function DocumentsLibrary({
     docs.forEach((d) => { const a = m.get(d.client_id); if (a) a.push(d); else m.set(d.client_id, [d]); });
     return m;
   }, [docs]);
+  /** Documents whose client file is not in the tree (deleted client): shown in the list below so nothing is ever invisible. */
+  const orphans = React.useMemo(() => (lockClientId ? [] : docs.filter((d) => !clientById.has(d.client_id))), [docs, clientById, lockClientId]);
   const employeesOf = React.useMemo(() => {
     const m = new Map<string, MoveTarget[]>();
     moveTargets.forEach((t) => { if (t.parent_id) { const a = m.get(t.parent_id); if (a) a.push(t); else m.set(t.parent_id, [t]); } });
@@ -281,13 +283,30 @@ export function DocumentsLibrary({
     ] : []),
     ...(canWrite && canMove ? [{ label: "لصق داخله", icon: <ClipboardPaste />, disabled: !clip, onSelect: () => pasteHere(cid, path) }] : []),
     ...(canWrite ? [{ label: "إعادة تسمية", icon: <Pencil />, onSelect: () => { setRenaming({ clientId: cid, path }); setRenameVal(name); } }] : []),
+    ...(canConvert ? [sep, ...moveKinds(KINDS, async (k) => {
+      const r = await moveFoldersToSection([{ clientId: cid, path }], k as "individual" | "company" | "sponsor");
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(`نُقل المجلد «${name}» (${r.data!.docs} مستند) إلى «${KIND_LABEL[k]}» كما هو`);
+      router.refresh();
+    })] : []),
     ...(canDelete ? [sep, { label: "حذف المجلد", icon: <Trash2 />, danger: true, onSelect: () => removeFolder(cid, path, name) }] : []),
   ];
-  const clientTileMenu = (id: string, open: () => void): MenuItem[] => [
-    { label: "فتح", icon: <FolderOpen />, onSelect: open },
-    { label: "فتح الملف الكامل (المعاملات والفواتير)", icon: <ExternalLink />, onSelect: () => router.push(`/clients/${id}`) },
-  ];
-
+  const moveKinds = (kinds: readonly (typeof KINDS)[number][], run: (k: string) => Promise<void>): MenuItem[] => kinds.map((k) => ({ label: `نقل إلى ${k.label}`, icon: <k.icon />, onSelect: () => { void run(k.key); } }));
+  const clientTileMenu = (id: string, open: () => void): MenuItem[] => {
+    const c = clientById.get(id);
+    const movable = canConvert && c && !c.parent_id;
+    return [
+      { label: "فتح", icon: <FolderOpen />, onSelect: open },
+      { label: "فتح الملف الكامل (المعاملات والفواتير)", icon: <ExternalLink />, onSelect: () => router.push(`/clients/${id}`) },
+      ...(movable ? [sep, ...moveKinds(KINDS.filter((k) => k.key !== c.kind), async (k) => {
+        const r = await setClientsKind([id], k as "individual" | "company" | "sponsor");
+        if (!r.ok) return void toast.error(r.error);
+        if (r.data!.skipped) return void toast.warning("لا يمكن نقل شركة فيها موظفون إلى أفراد أو كفلاء");
+        toast.success(`نُقل المجلد «${c.name}» إلى «${KIND_LABEL[k]}» كما هو`);
+        router.refresh();
+      })] : []),
+    ];
+  };
   function renderFolders() {
     if (!loc.length) {
       return (
@@ -367,9 +386,6 @@ export function DocumentsLibrary({
       });
       const emps = !prefix && !lockClientId ? employeesOf.get(client.id) ?? [] : [];
       const empDocs = emps.flatMap((e) => byClient.get(e.id) ?? []);
-      const below = own.filter((d) => { const f = (d.folder ?? "").split("/").filter(Boolean).join("/"); return prefix === "" || f === prefix || f.startsWith(prefix + "/"); });
-      // everything under here, newest first, so opening a file always shows all of its documents
-      const everything = [...below, ...(prefix ? [] : empDocs)].sort((a, b) => b.created_at.localeCompare(a.created_at));
       const areaMenu: MenuItem[] = [
         ...(canWrite ? [{ label: "مجلد جديد", icon: <FolderPlus />, onSelect: () => setNewFolderOpen(true) }, { label: "رفع مستند هنا", icon: <Upload />, onSelect: () => router.push(`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`) }] : []),
         ...(canWrite ? [{ label: "رفع مجلد كامل", icon: <FolderPlus />, onSelect: () => router.push("/documents/import") }] : []),
@@ -397,10 +413,10 @@ export function DocumentsLibrary({
               ))}
             </div>
           )}
-          {everything.length > 0 ? (
+          {files.length > 0 ? (
             <div className="space-y-2">
-              {(sub.size > 0 || emps.length > 0) && <div className="text-sm font-semibold text-ink-2">كل المستندات (<span className="num">{everything.length}</span>)</div>}
-              {renderFiles(everything, everything.some((d) => d !== files.find((f) => f.id === d.id)))}
+              {(sub.size > 0 || emps.length > 0) && <div className="text-sm font-semibold text-ink-2">المستندات (<span className="num">{files.length}</span>)</div>}
+              {renderFiles(files.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)))}
             </div>
           ) : emps.length === 0 && sub.size === 0 ? (
             <Card><Empty icon={<FolderOpen />} title="هذا المجلد فارغ" /></Card>
@@ -675,6 +691,12 @@ export function DocumentsLibrary({
             </div>
           )}
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
+          {!lockClientId && loc.length === 0 && orphans.length > 0 && (
+            <Card className="border-warn p-3 text-sm">
+              <div className="font-semibold text-warn"><b className="num">{orphans.length}</b> مستند ملف صاحبه محذوف أو غير ظاهر — لم يضع منها شيء</div>
+              <p className="mt-1 text-ink-2">استرجع ملف العميل من «الإعدادات › سلة المحذوفات» فيعود معه مجلده كاملاً، أو انقل هذه المستندات إلى ملف آخر من قائمة النقل.</p>
+            </Card>
+          )}
           {!lockClientId && loc.length === 0 && docs.length > 0 && (
             <section className="space-y-2 pt-1">
               <h3 className="text-sm font-semibold text-ink-2">كل المستندات (الأحدث أولاً) <span className="num font-normal text-ink-3">({docs.length})</span></h3>

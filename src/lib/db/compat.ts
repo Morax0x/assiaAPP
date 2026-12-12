@@ -43,6 +43,7 @@ class Builder implements PromiseLike<any> {
   private params: unknown[] = [];
   private orders: string[] = [];
   private lim: number | null = null;
+  private off = 0;
   private mode: "many" | "single" | "maybe" = "many";
   private payload: any = null;
   private returning = false;
@@ -114,6 +115,7 @@ class Builder implements PromiseLike<any> {
   }
   order(c: string, o?: { ascending?: boolean }) { this.orders.push(`${this.col(c)} ${o?.ascending === false ? "desc" : "asc"}`); return this; }
   limit(n: number) { this.lim = n; return this; }
+  range(from: number, to: number) { this.off = from; this.lim = to - from + 1; return this; }
   single() { this.mode = "single"; return this; }
   maybeSingle() { this.mode = "maybe"; return this; }
 
@@ -158,6 +160,7 @@ class Builder implements PromiseLike<any> {
         if (this.orders.length) sql += ` order by ${this.orders.join(", ")}`;
         const lim = this.mode === "single" || this.mode === "maybe" ? 2 : this.lim;
         if (lim !== null) sql += ` limit ${Number(lim)}`;
+        if (this.off) sql += ` offset ${Number(this.off)}`;
         rows = (await this.engine.run(this.role, this.userId, sql, this.params)).rows as any[];
       } else {
         const ret = this.returning ? ` returning ${this.plainList(this.cols)}` : "";

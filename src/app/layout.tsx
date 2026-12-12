@@ -25,12 +25,12 @@ export const metadata: Metadata = {
   applicationName: "آسيا",
   icons: {
     icon: [
-      { url: "/icons/48", sizes: "48x48", type: "image/png" },
-      { url: "/icons/192", sizes: "192x192", type: "image/png" },
-      { url: "/icons/512", sizes: "512x512", type: "image/png" },
+      { url: "/icons/48?v=2", sizes: "48x48", type: "image/png" },
+      { url: "/icons/192?v=2", sizes: "192x192", type: "image/png" },
+      { url: "/icons/512?v=2", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: [{ url: "/icons/48", type: "image/png" }],
-    apple: [{ url: "/icons/180?maskable=1", sizes: "180x180", type: "image/png" }],
+    shortcut: [{ url: "/icons/48?v=2", type: "image/png" }],
+    apple: [{ url: "/icons/180?maskable=1&v=2", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: { capable: true, title: "آسيا", statusBarStyle: "default" },
   robots: { index: false, follow: false },

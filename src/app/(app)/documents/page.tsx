@@ -13,9 +13,19 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const { q: initialQ, c: openClient, d: openDirs } = await searchParams;
   const s = await requirePage();
   const supabase = await createClient();
+  // every document, fetched in pages: nothing is cut off, however many files the office has
+  const fetchAllDocs = async () => {
+    const all: unknown[] = [];
+    for (let from = 0; from < 100000; from += 1000) {
+      const { data: part } = await supabase.from("documents").select(LIB_SELECT)
+        .eq("is_current", true).is("deleted_at", null).order("created_at", { ascending: false }).order("id").range(from, from + 999);
+      all.push(...(part ?? []));
+      if ((part ?? []).length < 1000) break;
+    }
+    return { data: all };
+  };
   const [{ data }, { data: types }, { data: os }, { data: allClients }, { data: folderRows }] = await Promise.all([
-    supabase.from("documents").select(LIB_SELECT)
-      .eq("is_current", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(3000),
+    fetchAllDocs(),
     supabase.from("document_types").select("id,name").order("sort_order"),
     supabase.from("office_settings").select("critical_days").single(),
     supabase.from("clients").select("id,name,kind,parent_id").is("deleted_at", null).order("name"),

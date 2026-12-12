@@ -14,9 +14,9 @@ export default async function TrashPage() {
   if (!p.has("clients.delete") && !p.has("txn.delete") && !p.has("docs.delete")) redirect("/dashboard");
   const supabase = await createClient();
   const [c, t, d] = await Promise.all([
-    p.has("clients.delete") ? supabase.from("clients").select("id,name,deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100) : { data: [] },
-    p.has("txn.delete") ? supabase.from("transactions").select("id,ref_no,title,deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(100) : { data: [] },
-    p.has("docs.delete") ? supabase.from("documents").select("id,title,deleted_at").not("deleted_at", "is", null).eq("is_current", true).order("deleted_at", { ascending: false }).limit(100) : { data: [] },
+    p.has("clients.delete") ? supabase.from("clients").select("id,name,deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(1000) : { data: [] },
+    p.has("txn.delete") ? supabase.from("transactions").select("id,ref_no,title,deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(1000) : { data: [] },
+    p.has("docs.delete") ? supabase.from("documents").select("id,title,deleted_at").not("deleted_at", "is", null).eq("is_current", true).order("deleted_at", { ascending: false }).limit(1000) : { data: [] },
   ]);
   const groups = [
     { key: "clients" as const, title: "العملاء", rows: (c.data ?? []).map((r) => ({ id: r.id as string, label: r.name as string, at: r.deleted_at as string })) },
@@ -26,7 +26,7 @@ export default async function TrashPage() {
   const total = groups.reduce((a, g) => a + g.rows.length, 0);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink-3">لا يُحذف شيء نهائياً. يمكنك استرجاع أي سجل محذوف من هنا، وتبقى حركاته المالية محفوظة.</p>
+      <p className="text-sm text-ink-3">لا يُحذف شيء نهائياً. يمكنك استرجاع أي سجل محذوف من هنا، وتبقى حركاته المالية محفوظة. استرجاع ملف عميل يُرجع معه موظفيه ومستنداته التي حُذفت معه، واسترجاع مستند يُرجع ملف صاحبه إن كان محذوفاً.</p>
       {total === 0 ? (
         <Card><Empty icon={<Trash2 />} title="السلة فارغة" /></Card>
       ) : (

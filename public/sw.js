@@ -12,8 +12,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icons/192",
-      badge: "/icons/192",
+      icon: "/icons/192?v=2",
+      badge: "/icons/192?v=2",
       dir: "rtl",
       lang: "ar",
       tag: data.tag || "alert",
