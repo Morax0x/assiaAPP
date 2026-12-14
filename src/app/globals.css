@@ -218,7 +218,14 @@ table tbody tr { transition: background-color 120ms; }
 @keyframes fab-pop { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 /* page transitions between routes */
-.page-enter { animation: page-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page-enter { animation: page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page-enter > * { animation: page-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.page-enter > :nth-child(2) { animation-delay: 70ms; }
+.page-enter > :nth-child(3) { animation-delay: 140ms; }
+.page-enter > :nth-child(4) { animation-delay: 210ms; }
+.page-enter > :nth-child(5) { animation-delay: 280ms; }
+.page-enter > :nth-child(n+6) { animation-delay: 350ms; }
+@keyframes page-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* Hero panel: deep navy with the brand's rising-bars mark and an orange hairline */
@@ -230,6 +237,20 @@ table tbody tr { transition: background-color 120ms; }
     linear-gradient(135deg, #0a1c37 0%, #11305a 100%);
   box-shadow: 0 12px 24px -18px rgba(10, 28, 55, 0.4);
 }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5; pointer-events: none;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 22px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+}
+.hero-mark {
+  position: absolute; z-index: -1; pointer-events: none; inset-inline-end: -1rem; bottom: -1.25rem;
+  width: clamp(10rem, 17vw, 14rem); height: auto; opacity: 0.09; filter: brightness(0) invert(1);
+  -webkit-mask-image: linear-gradient(to top, #000 40%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 40%, transparent 100%);
+  animation: mark-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) 350ms backwards;
+}
+@keyframes mark-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 0.09; transform: none; } }
 .hero::after {
   content: ""; position: absolute; inset-inline: 0; top: 0; height: 1px; z-index: -1;
   background: linear-gradient(90deg, transparent, rgba(241, 90, 39, 0.9), transparent);
@@ -241,11 +262,9 @@ aside nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); bord
 aside nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
 
 /* Home: the counter tiles rise in */
-@keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes arrow-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tile-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .tile-in { animation: tile-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 @media (prefers-reduced-motion: reduce) {
-  .tile-in { animation: none; }
+  .tile-in, .hero-mark, .page-enter, .page-enter > * { animation: none; }
 }

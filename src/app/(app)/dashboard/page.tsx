@@ -87,7 +87,7 @@ export default async function DashboardPage() {
   const showStart = canStart && ((clientCount ?? 0) === 0 || (txnCount ?? 0) === 0);
   const series = ((chart.data ?? []) as { month: string; income: number; govt_paid: number; expenses: number; office_net: number }[]).map((m) => ({
     month: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { month: "short" }).format(new Date(m.month)),
-    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), net: Number(m.office_net),
+    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), govt: Number(m.govt_paid), net: Number(m.office_net),
   }));
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Dubai" }).format(new Date())) % 24;
@@ -142,8 +142,9 @@ export default async function DashboardPage() {
       {/* Bento */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section className="hero flex flex-col rounded-[22px] p-6 md:p-8 lg:col-span-5">
+          <Image src="/logo.png" alt="" width={96} height={100} className="hero-mark" />
           <div className="flex items-center justify-between text-sm text-white/65">
-            <span className="flex items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.5)]"><Image src="/logo.png" alt="" width={96} height={100} className="size-6 object-contain" /></span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
+            <span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
             {canTreasury && <Link href="/treasury" className="inline-flex items-center gap-1 text-white/65 transition-colors hover:text-white">الصندوق <ArrowLeft className="size-3.5" /></Link>}
           </div>
           <div className="mt-5 whitespace-nowrap text-[clamp(1.7rem,2.6vw,3.1rem)] font-semibold leading-none tracking-tight num">{money(liquid ?? owedTotal)}</div>
@@ -220,7 +221,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {canReports && (
           <Card className="lg:col-span-8">
-            <CardHeader title="الوارد والمنصرف وصافي الأتعاب" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
+            <CardHeader title="أتعاب المكتب والرسوم الحكومية" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
             <div className="px-4 pb-5 pt-1 md:px-6">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات بعد" />}</div>
           </Card>
         )}

@@ -80,7 +80,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const series = ((monthly ?? []) as { month: string; income: number; govt_paid: number; expenses: number; office_net: number }[]).map((m) => ({
     month: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { month: "short" }).format(new Date(m.month)),
-    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), net: Number(m.office_net),
+    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), govt: Number(m.govt_paid), net: Number(m.office_net),
   }));
 
   const bucketLabel = (d: string) => chartLabel(d, bucket);
@@ -297,7 +297,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <div className="border-t border-line px-4 py-2.5 text-sm text-ink-2">الإجمالي المستحق حالياً: <b className={cn("num", n(r.aging?.total) > 0 && "text-bad")}>{money(r.aging?.total)}</b></div>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="الوارد والمنصرف وصافي الأتعاب" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
+          <CardHeader title="أتعاب المكتب والرسوم الحكومية" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
           <div className="px-3 pb-4 md:px-5">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات" />}</div>
         </Card>
       </div>
