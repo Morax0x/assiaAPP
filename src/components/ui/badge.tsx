@@ -10,10 +10,10 @@ const tones = {
 } as const;
 export type Tone = keyof typeof tones;
 
-/** A flat tag: tinted fill, bolder text and a solid edge in the status colour (instead of a round pill with a dot). */
+/** A compact tag: tinted fill with a full hairline border in the status colour. Colour carries the meaning, so the text stays short. */
 export function Badge({ tone = "mute", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("relative inline-flex items-center overflow-hidden rounded-[6px] ps-3 pe-2.5 py-[3px] text-[12px] font-semibold leading-5 whitespace-nowrap before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-current", tones[tone], className)}>
+    <span className={cn("inline-flex items-center rounded-[7px] px-2.5 py-[3px] text-[12px] font-semibold leading-5 whitespace-nowrap ring-1 ring-inset ring-current/25", tones[tone], className)}>
       {children}
     </span>
   );

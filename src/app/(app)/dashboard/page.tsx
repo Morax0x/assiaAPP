@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import Link from "next/link";
 import { StickyNote, BellRing, FileText, FolderOpen, Landmark, Users, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
 import { Card, CardHeader, Empty } from "@/components/ui/card";
@@ -135,6 +136,17 @@ export default async function DashboardPage() {
       {/* Bento */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section className="hero flex flex-col rounded-[22px] p-6 md:p-8 lg:col-span-5">
+          {/* the brand mark (rising bars and arrow), drawn large and faint into the corner */}
+          <svg className="hero-mark" viewBox="0 0 600 640" fill="none" aria-hidden="true">
+            <g fill="#fff" fillOpacity="0.10">
+              <rect x="60" y="220" width="60" height="245" />
+              <rect x="160" y="248" width="60" height="120" />
+              <rect x="261" y="132" width="60" height="312" />
+              <rect x="362" y="47" width="60" height="350" />
+            </g>
+            <path className="arrow-line" pathLength={1} d="M22 565 L198 388 L314 482 L548 262" stroke="#f15a27" strokeOpacity="0.5" strokeWidth="58" strokeLinejoin="miter" />
+            <path className="arrow-head" d="M470 240 L595 215 L585 345 Z" fill="#f15a27" fillOpacity="0.5" />
+          </svg>
           <div className="flex items-center justify-between text-sm text-white/65">
             <span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
             {canTreasury && <Link href="/treasury" className="inline-flex items-center gap-1 text-white/65 transition-colors hover:text-white">الصندوق <ArrowLeft className="size-3.5" /></Link>}
@@ -169,18 +181,19 @@ export default async function DashboardPage() {
         </section>
 
         <nav aria-label="الأقسام" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-7 lg:grid-rows-2">
-          {tiles.map((t) => (
+          {tiles.map((t, i) => (
             <Link
-              key={t.label} href={t.href}
-              className={`group flex flex-col justify-between rounded-[18px] border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgba(13,22,38,0.4)] ${t.hot ? "border-orange/30 bg-orange-soft" : "border-line bg-surface hover:border-ink/20"}`}
+              key={t.label} href={t.href} style={{ animationDelay: `${120 + i * 70}ms` }}
+              className={`tile-in group flex flex-col justify-between rounded-[18px] border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-22px_rgba(13,22,38,0.4)] ${t.hot ? "border-orange/30 bg-orange-soft" : "border-line bg-surface hover:border-ink/20"}`}
             >
-              <div className={`flex items-center justify-between ${t.hot ? "text-orange-hover" : "text-ink-3"}`}>
-                <span className="text-[13px] font-medium">{t.label}</span>
-                <t.icon className="size-[18px]" strokeWidth={1.6} />
+              <div className={`flex items-start justify-between gap-2 ${t.hot ? "text-orange-hover" : "text-ink-3"}`}>
+                <span className="min-w-0 text-[13px] font-medium leading-snug">{t.label}</span>
+                <t.icon className="size-[18px] shrink-0" strokeWidth={1.6} />
               </div>
-              <div className="mt-7">
-                <div className={`text-[2.6rem] font-semibold leading-none tracking-tight num ${t.hot ? "text-orange-hover" : "text-ink"}`}>{t.n}</div>
-                <div className={`mt-2.5 truncate text-xs ${t.hot ? "text-orange-hover/80" : "text-ink-3"}`}>{t.sub}</div>
+              <div className="mt-6">
+                {/* a zero is quiet, so the counters that need attention stand out at a glance */}
+                <div className={`text-[2.6rem] font-semibold leading-none tracking-tight num ${t.hot ? "text-orange-hover" : Number(t.n) === 0 ? "text-ink-3/60" : "text-ink"}`}><CountUp value={Number(t.n)} /></div>
+                <div className={`mt-2.5 line-clamp-2 text-xs leading-5 ${t.hot ? "text-orange-hover/80" : "text-ink-3"}`}>{t.sub}</div>
               </div>
             </Link>
           ))}
