@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --font-sans: var(--font-plex), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-almarai), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif;
 
   /* Canvas: warm stone, not cold grey-blue */
   --color-bg: #f4f2ed;
@@ -88,6 +88,7 @@
 
 /* ---------- Text size (for comfortable reading) ---------- */
 html { font-size: 16px; }
+html[data-font="plex"] { --font-sans: var(--font-plex), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
 html[data-font="cairo"] { --font-sans: var(--font-cairo), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
 html[data-font="tajawal"] { --font-sans: var(--font-tajawal), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
 html[data-font="almarai"] { --font-sans: var(--font-almarai), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }

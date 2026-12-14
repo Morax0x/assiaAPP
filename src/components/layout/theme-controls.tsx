@@ -8,15 +8,15 @@ type Theme = "system" | "light" | "dark";
 type Fs = "sm" | "md" | "lg";
 type FontKey = "plex" | "cairo" | "tajawal" | "almarai" | "readex" | "kufi";
 const FONTS: { key: FontKey; label: string; css: string }[] = [
+  { key: "almarai", label: "Almarai", css: "var(--font-almarai)" },
   { key: "plex", label: "IBM Plex", css: "var(--font-plex)" },
   { key: "cairo", label: "Cairo", css: "var(--font-cairo)" },
   { key: "tajawal", label: "Tajawal", css: "var(--font-tajawal)" },
-  { key: "almarai", label: "Almarai", css: "var(--font-almarai)" },
   { key: "readex", label: "Readex", css: "var(--font-readex)" },
   { key: "kufi", label: "Noto Kufi", css: "var(--font-kufi)" },
 ];
 
-function apply(theme: Theme, fs: Fs, font: FontKey = "plex") {
+function apply(theme: Theme, fs: Fs, font: FontKey = "almarai") {
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.fs = fs;
@@ -32,11 +32,11 @@ function read<T extends string>(key: string, fallback: T, allowed: T[]): T {
 export function useDisplayPrefs() {
   const [theme, setTheme] = React.useState<Theme>("light");
   const [fs, setFs] = React.useState<Fs>("md");
-  const [font, setFont] = React.useState<FontKey>("plex");
+  const [font, setFont] = React.useState<FontKey>("almarai");
   React.useEffect(() => {
     setTheme(read<Theme>("theme", "light", ["system", "light", "dark"]));
     setFs(read<Fs>("fs", "md", ["sm", "md", "lg"]));
-    setFont(read<FontKey>("font", "plex", FONTS.map((f) => f.key)));
+    setFont(read<FontKey>("font", "almarai", FONTS.map((f) => f.key)));
   }, []);
   React.useEffect(() => {
     if (theme !== "system") return;

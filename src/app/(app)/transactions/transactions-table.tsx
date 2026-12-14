@@ -15,7 +15,7 @@ export type TxnRow = {
   id: string; ref_no: string; client_id: string; client_name: string; assignee_id: string | null; assignee_name: string | null;
   title: string; created_by_name: string | null; status: string; govt_fees: number; office_fee: number; discount: number;
   total: number; paid: number; remaining: number; payment_status: string; created_at: string;
-  service_name: string | null; method: string | null; paid_on: string | null;
+  service_name: string | null; method: string | null; paid_on: string | null; items_count: number;
 };
 type Opt = { id: string; name: string };
 
@@ -65,7 +65,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true, openOn
   }, [rows, q, status, pay, method, client, assignee, from, to, sort]);
 
   const sums = React.useMemo(() => ({
-    total: data.reduce((a, r) => a + Number(r.total), 0), govt: data.reduce((a, r) => a + Number(r.govt_fees), 0),
+    items: data.reduce((a, r) => a + Number(r.items_count || 1), 0), total: data.reduce((a, r) => a + Number(r.total), 0), govt: data.reduce((a, r) => a + Number(r.govt_fees), 0),
     office: data.reduce((a, r) => a + Number(r.office_fee), 0), remaining: data.reduce((a, r) => a + Number(r.remaining), 0),
   }), [data]);
   const active = !!(q || status || pay || method || client || assignee || preset !== "month");
@@ -119,8 +119,8 @@ export function TransactionsTable({ rows, clients, staff, canFees = true, openOn
       </FilterPanel>
 
       <div className="grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface lg:flex [&>*]:flex-1 [&>*]:border-line max-lg:[&>*:nth-child(n+3)]:border-t max-lg:[&>*:nth-child(even)]:border-s lg:[&>*+*]:border-s">
-        {([["عدد المعاملات", String(data.length), "text-ink"], ["الإجمالي", money(sums.total), "text-ink"], ...(canFees ? [["الرسوم الحكومية", money(sums.govt), "text-ink"], ["رسوم المكتب", money(sums.office), "text-ok"]] : []), ["المتبقي", money(sums.remaining), sums.remaining > 0 ? "text-bad" : "text-ink-3"]] as unknown as readonly (readonly [string, string, string])[]).map(([l, v, c]) => (
-          <div key={l} className="px-4 py-3"><div className="text-xs text-ink-3">{l}</div><div className={cn("mt-0.5 text-lg font-semibold num", c)}>{v}</div></div>
+        {([["عدد المعاملات", String(data.length), "text-ink"], ["عدد البنود", String(sums.items), "text-ink"], ["الإجمالي", money(sums.total), "text-ink"], ...(canFees ? [["الرسوم الحكومية", money(sums.govt), "text-ink"], ["رسوم المكتب", money(sums.office), "text-ok"]] : []), ["المتبقي", money(sums.remaining), sums.remaining > 0 ? "text-bad" : "text-ink-3"]] as unknown as readonly (readonly [string, string, string])[]).map(([l, v, c]) => (
+          <div key={l} className="px-4 py-2.5"><div className="text-xs text-ink-3">{l}</div><div className={cn("mt-0.5 text-base font-semibold num", c)}>{v}</div></div>
         ))}
       </div>
 
@@ -129,14 +129,14 @@ export function TransactionsTable({ rows, clients, staff, canFees = true, openOn
       ) : (
         <>
           {/* phones: cards */}
-          <div className="space-y-2 lg:hidden">
+          <div className="grid gap-2 sm:grid-cols-2 xl:hidden">
             {shown.map((r) => (
               <Link key={r.id} href={`/transactions/${r.id}`} className="block rounded-card border border-line bg-surface p-3.5 active:bg-bg">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-[15px] font-semibold" dir="auto">{r.client_name}</div>
                     <div className="truncate text-sm text-ink-2" dir="auto">{r.service_name ?? r.title}</div>
-                    <div className="text-xs text-ink-3"><span className="num">{r.ref_no}</span> · <span className="num">{fmtDate(r.created_at)}</span></div>
+                    <div className="text-xs text-ink-3"><span className="num">{r.ref_no}</span> · <span className="num">{fmtDate(r.created_at)}</span>{r.items_count > 1 && <> · <span className="num">{r.items_count}</span> بنود</>}</div>
                   </div>
                   <div className="text-end"><div className="text-[15px] font-bold num">{money(r.total)}</div>{r.remaining > 0 && <div className="text-xs text-bad num">متبقي {money(r.remaining)}</div>}</div>
                 </div>
@@ -149,30 +149,26 @@ export function TransactionsTable({ rows, clients, staff, canFees = true, openOn
             ))}
           </div>
 
-          {/* computer: full table, in the order of the office's own sheet */}
-          <Card className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[1100px] text-sm">
+          {/* wide screens: compact table, related values stacked so nothing needs sideways scrolling */}
+          <Card className="hidden xl:block">
+            <table className="w-full table-fixed text-sm">
               <thead className="border-b border-line bg-bg/70">
                 <tr>
-                  {th("التاريخ", "created_at")}{th("اسم الزبون", "client_name")}{th("نوع المعاملة")}{th("حالة المعاملة")}
-                  {canFees && th("رسوم المكتب")}{canFees && th("الرسوم")}{th("المجموع", "total")}{th("حالة الدفع")}{th("طريقة الدفع")}{th("تاريخ التحويل")}{th("المتبقي", "remaining")}{th("الموظف")}
+                  {th("التاريخ", "created_at", "w-[7.5rem]")}{th("الزبون والمعاملة", "client_name")}{th("الحالة", undefined, "w-[8.5rem]")}
+                  {canFees && th("الرسوم", undefined, "w-[8rem]")}{th("المجموع", "total", "w-[8rem]")}{th("المتبقي", "remaining", "w-[7rem]")}{th("الدفع", undefined, "w-[9rem]")}{th("الموظف", undefined, "w-[7rem]")}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {shown.map((r) => (
-                  <tr key={r.id} className="group relative hover:bg-bg">
-                    <td className="whitespace-nowrap px-3 py-3 num text-ink-2"><Link href={`/transactions/${r.id}`} className="after:absolute after:inset-0">{fmtDate(r.created_at)}</Link></td>
-                    <td className="max-w-52 truncate px-3 py-3 font-semibold" dir="auto">{r.client_name}</td>
-                    <td className="max-w-56 truncate px-3 py-3" dir="auto">{r.service_name ?? r.title}</td>
-                    <td className="px-3 py-3"><Badge tone={STATUS_TONE[r.status]}>{TXN_STATUS_LABEL[r.status]}</Badge></td>
-                    {canFees && <td className="whitespace-nowrap px-3 py-3 num">{money(r.office_fee)}</td>}
-                    {canFees && <td className="whitespace-nowrap px-3 py-3 num">{money(r.govt_fees)}</td>}
-                    <td className="whitespace-nowrap px-3 py-3 font-bold num">{money(r.total)}</td>
-                    <td className="px-3 py-3"><Badge tone={STATUS_TONE[r.payment_status]}>{PAY_STATUS_LABEL[r.payment_status]}</Badge></td>
-                    <td className="px-3 py-3 text-ink-2">{r.method ? METHOD_LABEL[r.method] ?? r.method : "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-3 num text-ink-2">{r.paid_on ? fmtDate(r.paid_on) : "—"}</td>
-                    <td className={cn("whitespace-nowrap px-3 py-3 num", r.remaining > 0 ? "font-semibold text-bad" : "text-ink-3")}>{money(r.remaining)}</td>
-                    <td className="px-3 py-3 text-ink-2">{r.assignee_name ?? r.created_by_name ?? "—"}</td>
+                  <tr key={r.id} className="group relative align-top hover:bg-bg">
+                    <td className="px-3 py-2.5 num"><Link href={`/transactions/${r.id}`} className="block text-ink after:absolute after:inset-0">{fmtDate(r.created_at)}</Link><span className="text-xs text-ink-3">{r.ref_no}</span></td>
+                    <td className="px-3 py-2.5"><div className="truncate font-semibold" dir="auto">{r.client_name}</div><div className="truncate text-xs text-ink-2" dir="auto">{r.service_name ?? r.title}{r.items_count > 1 && <span className="text-ink-3"> · <span className="num">{r.items_count}</span> بنود</span>}</div></td>
+                    <td className="px-3 py-2.5"><div className="flex flex-col items-start gap-1"><Badge tone={STATUS_TONE[r.status]}>{TXN_STATUS_LABEL[r.status]}</Badge><Badge tone={STATUS_TONE[r.payment_status]}>{PAY_STATUS_LABEL[r.payment_status]}</Badge></div></td>
+                    {canFees && <td className="px-3 py-2.5 num"><div>{money(r.office_fee)}</div><div className="text-xs text-ink-3">حكومي {money(r.govt_fees, "")}</div></td>}
+                    <td className="px-3 py-2.5 font-bold num">{money(r.total)}</td>
+                    <td className={cn("px-3 py-2.5 num", r.remaining > 0 ? "font-semibold text-bad" : "text-ink-3")}>{money(r.remaining)}</td>
+                    <td className="px-3 py-2.5 text-ink-2"><div>{r.method ? METHOD_LABEL[r.method] ?? r.method : "—"}</div>{r.paid_on && <div className="text-xs text-ink-3 num">{fmtDate(r.paid_on)}</div>}</td>
+                    <td className="truncate px-3 py-2.5 text-ink-2">{r.assignee_name ?? r.created_by_name ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -181,7 +177,7 @@ export function TransactionsTable({ rows, clients, staff, canFees = true, openOn
 
           {pages > 1 && (
             <div className="flex items-center justify-between text-sm text-ink-3">
-              <span className="num">{page + 1} / {pages} — {data.length} معاملة</span>
+              <span className="num">{page + 1} / {pages} · {data.length} معاملة</span>
               <div className="flex gap-1.5">
                 <Button variant="outline" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>السابق</Button>
                 <Button variant="outline" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}>التالي</Button>

@@ -45,13 +45,14 @@ export default async function DashboardPage() {
   // the right owner name for each expiring document (its sub-folder if any), same as the alerts page
   const { data: alertDocs } = alerts?.length ? await supabase.from("documents").select("id,folder").in("id", alerts.map((a) => a.id)) : { data: [] as { id: string; folder: string | null }[] };
   const folderOf = new Map((alertDocs ?? []).map((d) => [d.id as string, (d.folder as string | null) ?? ""]));
-  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }, { data: statusRows }] = await Promise.all([
+  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }, { data: statusRows }, { count: itemTotal }] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions_list").select("remaining").neq("status", "cancelled").gt("remaining", 0),
     supabase.from("documents").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("is_current", true),
     supabase.from("notes").select("id", { count: "exact", head: true }),
     supabase.from("transactions").select("status").is("deleted_at", null).limit(2000),
+    supabase.from("transaction_items").select("id", { count: "exact", head: true }),
   ]);
   const todayIso = new Date().toISOString().slice(0, 10);
   const { count: todayCount } = await supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", todayIso);
@@ -101,7 +102,7 @@ export default async function DashboardPage() {
   const statusList = ["new", "in_progress", "awaiting_docs", "completed", "cancelled"].map((k) => ({ k, n: statusCount[k] ?? 0 })).filter((x) => x.n > 0);
   const statusTotal = statusList.reduce((a, x) => a + x.n, 0);
   const tiles = [
-    { href: "/transactions?status=open", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة في المجموع`, icon: FileText, hot: false },
+    { href: "/transactions?status=open", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة · ${itemTotal ?? 0} بند`, icon: FileText, hot: false },
     { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, hot: false },
     { href: "/documents", label: "المستندات", n: docCount ?? 0, sub: "مستند محفوظ", icon: FolderOpen, hot: false },
     { href: "/notes", label: "الملاحظات", n: noteCount ?? 0, sub: "ملاحظة مدوّنة", icon: StickyNote, hot: false },
