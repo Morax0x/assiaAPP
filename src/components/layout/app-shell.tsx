@@ -12,6 +12,7 @@ import { CommandPalette } from "@/components/layout/command-palette";
 import { Avatar } from "@/components/ui/avatar";
 import { RouteProgress } from "@/components/layout/route-progress";
 import { InstallAppButton } from "@/components/layout/install-app";
+import { TopbarDisplay } from "@/components/layout/theme-controls";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/modules/auth/actions";
 
@@ -170,6 +171,7 @@ export function AppShell({ children, perms, user, alertCount }: Props) {
               <span className="flex-1 truncate text-start">ابحث عن عميل، معاملة، مستند…</span>
             </button>
             <div className="hidden flex-1 md:block" />
+            <TopbarDisplay />
             <Link href="/help" className="hidden size-10 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-mute-soft sm:flex" aria-label="المساعدة" title="المساعدة والشرح"><CircleHelp className="size-5" strokeWidth={1.75} /></Link>
             <Link href="/alerts" className="relative rounded-xl p-2.5 text-ink-2 transition-colors hover:bg-mute-soft" aria-label="التنبيهات">
               <Bell className="size-5" strokeWidth={1.75} />
