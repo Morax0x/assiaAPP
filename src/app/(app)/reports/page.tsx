@@ -149,7 +149,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
         {external.length > 0 && (
           <Card className="mt-3 border-dashed p-4">
-            <div className="mb-2 text-sm font-semibold">حسابات خارج المكتب <span className="font-normal text-ink-3">— غير محسوبة في كاش المكتب</span></div>
+            <div className="mb-2 text-sm font-semibold">حسابات خارج المكتب</div>
             <ul className="divide-y divide-line text-sm">
               {external.map((a) => (
                 <li key={a.id}><Link href={href(`account:${a.id}`)} className="flex items-center justify-between py-2 hover:text-navy"><span>{a.name}</span><span className="num">دخل {money(a.in)}</span></Link></li>
@@ -166,7 +166,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <Tile label="رسوم حكومية مدفوعة" value={money(r.govt_paid)} to={href("govt")} active={show === "govt"} />
           <Tile label="مصاريف تشغيلية" value={money(r.expenses)} to={href("expenses")} active={show === "expenses"} />
           {n(r.income_external) > 0
-            ? <Tile label="مستلم خارج المكتب" value={money(r.income_external)} hint="لم يدخل كاش المكتب" to={href("external")} active={show === "external"} />
+            ? <Tile label="مستلم خارج المكتب" value={money(r.income_external)} to={href("external")} active={show === "external"} />
             : <Tile label="عدد المعاملات" value={String(r.txn_count ?? 0)} hint={`${r.completed_count ?? 0} مكتملة`} to={href("billed")} active={show === "billed"} />}
         </div>
       </Section>

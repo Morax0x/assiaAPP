@@ -1,13 +1,14 @@
 "use client";
 import { useId } from "react";
-import { Area, Bar, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { money } from "@/lib/utils";
 
 type P = { month: string; income: number; outgoing: number; net: number };
 
 const INCOME = "var(--color-navy)";
-const OUTGOING = "#a9c1e3";
-const NET = "var(--color-orange)";
+const OUTGOING = "var(--color-orange)";
+const NET = "var(--color-ok)";
 
 const compact = (v: number) => { const a = Math.abs(v); return a >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : a >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(Math.round(v)); };
 const full = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -34,37 +35,46 @@ function Tip({ active, payload }: TipProps) {
 
 export function CashflowChart({ data }: { data: P[] }) {
   const uid = useId().replace(/:/g, "");
-  const sum = (k: "income" | "outgoing" | "net") => data.reduce((a, d) => a + d[k], 0);
-  const totals: [string, number, string][] = [["الوارد", sum("income"), INCOME], ["المنصرف", sum("outgoing"), OUTGOING], ["صافي الأتعاب", sum("net"), NET]];
-  const hasNeg = data.some((d) => d.net < 0);
+  const last = data[data.length - 1];
+  const prev = data.length > 1 ? data[data.length - 2] : undefined;
+  const delta = last && prev && prev.net !== 0 ? Math.round(((last.net - prev.net) / Math.abs(prev.net)) * 100) : null;
+  const up = (delta ?? 0) >= 0;
 
   return (
     <div>
-      <div className="mb-3 grid grid-cols-3 gap-2 sm:gap-3">
-        {totals.map(([l, v, c]) => (
-          <div key={l} className="rounded-xl border border-line bg-bg/60 px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-3 sm:text-xs"><i className="size-2 shrink-0 rounded-full" style={{ background: c }} /><span className="truncate">{l}</span></div>
-            <div className={`mt-1 truncate text-[13px] font-bold sm:text-base num ${l === "صافي الأتعاب" && v < 0 ? "text-bad" : "text-ink"}`} dir="ltr">{money(v, "")}</div>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        {last && (
+          <div>
+            <div className="text-xs font-medium text-ink-3">صافي أتعاب {last.month}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className={`text-[1.9rem] font-bold leading-none tracking-tight num ${last.net < 0 ? "text-bad" : "text-ink"}`} dir="ltr">{money(last.net, "")}</span>
+              {delta !== null && (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${up ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}>
+                  {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}<span className="num">{Math.abs(delta)}%</span> عن الشهر السابق
+                </span>
+              )}
+            </div>
           </div>
-        ))}
+        )}
+        <div className="flex items-center gap-4 text-xs text-ink-2">
+          <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded-full" style={{ background: INCOME }} />الوارد</span>
+          <span className="flex items-center gap-2"><i className="h-[3px] w-4 rounded-full" style={{ background: OUTGOING }} />المنصرف</span>
+        </div>
       </div>
-      <div className="h-60 w-full sm:h-64" dir="ltr">
+      <div className="h-64 w-full sm:h-72" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }} barGap={3} barCategoryGap="22%">
+          <AreaChart data={data} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
             <defs>
-              <linearGradient id={`${uid}-in`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-navy)" stopOpacity={1} /><stop offset="100%" stopColor="var(--color-navy)" stopOpacity={0.72} /></linearGradient>
-              <linearGradient id={`${uid}-out`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a9c1e3" stopOpacity={1} /><stop offset="100%" stopColor="#a9c1e3" stopOpacity={0.6} /></linearGradient>
-              <linearGradient id={`${uid}-net`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-orange)" stopOpacity={0.22} /><stop offset="100%" stopColor="var(--color-orange)" stopOpacity={0} /></linearGradient>
+              <linearGradient id={`${uid}-in`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-navy)" stopOpacity={0.28} /><stop offset="100%" stopColor="var(--color-navy)" stopOpacity={0} /></linearGradient>
+              <linearGradient id={`${uid}-out`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-orange)" stopOpacity={0.2} /><stop offset="100%" stopColor="var(--color-orange)" stopOpacity={0} /></linearGradient>
             </defs>
-            <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 4" vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} />
-            <YAxis tickLine={false} axisLine={false} width={46} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} tickFormatter={compact} />
-            <Tooltip cursor={{ fill: "var(--color-mute-soft)", opacity: 0.6, radius: 8 }} content={<Tip />} />
-            {hasNeg && <ReferenceLine y={0} stroke="var(--color-line-strong)" />}
-            <Bar dataKey="income" name="الوارد" fill={`url(#${uid}-in)`} radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-            <Bar dataKey="outgoing" name="المنصرف" fill={`url(#${uid}-out)`} radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-            <Area dataKey="net" name="صافي الأتعاب" type="monotone" stroke={NET} strokeWidth={2.5} fill={`url(#${uid}-net)`} dot={{ r: 4, fill: "var(--color-surface)", stroke: "var(--color-orange)", strokeWidth: 2 }} activeDot={{ r: 5.5, fill: "var(--color-orange)", stroke: "var(--color-surface)", strokeWidth: 2 }} isAnimationActive={false} />
-          </ComposedChart>
+            <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 5" vertical={false} />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={10} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} />
+            <YAxis tickLine={false} axisLine={false} width={44} tickCount={4} tick={{ fill: "var(--color-ink-3)", fontSize: 12 }} tickFormatter={compact} />
+            <Tooltip cursor={{ stroke: "var(--color-ink-3)", strokeDasharray: "3 4", strokeOpacity: 0.5 }} content={<Tip />} />
+            <Area dataKey="outgoing" name="المنصرف" type="monotone" stroke={OUTGOING} strokeWidth={2.5} fill={`url(#${uid}-out)`} dot={false} activeDot={{ r: 5, fill: "var(--color-orange)", stroke: "var(--color-surface)", strokeWidth: 2.5 }} isAnimationActive={false} />
+            <Area dataKey="income" name="الوارد" type="monotone" stroke={INCOME} strokeWidth={2.5} fill={`url(#${uid}-in)`} dot={false} activeDot={{ r: 5, fill: "var(--color-navy)", stroke: "var(--color-surface)", strokeWidth: 2.5 }} isAnimationActive={false} />
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </div>

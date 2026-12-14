@@ -1,6 +1,8 @@
 import { CountUp } from "@/components/ui/count-up";
+import Image from "next/image";
 import Link from "next/link";
 import { StickyNote, BellRing, FileText, FolderOpen, Landmark, Users, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
+import { CashflowChart } from "./cashflow-chart";
 import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +12,6 @@ import { BUCKET_LABEL, LEDGER_KIND_LABEL, TXN_STATUS_LABEL } from "@/lib/permiss
 import { daysLabel, fmtDate, fmtDateTime, money } from "@/lib/utils";
 import { ownerName } from "@/lib/owner";
 import { LedgerHideButton } from "./ledger-hide-button";
-import { CashflowChart } from "./cashflow-chart";
 
 export const metadata = { title: "لوحة التحكم" };
 
@@ -44,12 +45,13 @@ export default async function DashboardPage() {
   // the right owner name for each expiring document (its sub-folder if any), same as the alerts page
   const { data: alertDocs } = alerts?.length ? await supabase.from("documents").select("id,folder").in("id", alerts.map((a) => a.id)) : { data: [] as { id: string; folder: string | null }[] };
   const folderOf = new Map((alertDocs ?? []).map((d) => [d.id as string, (d.folder as string | null) ?? ""]));
-  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }] = await Promise.all([
+  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }, { data: statusRows }] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions_list").select("remaining").neq("status", "cancelled").gt("remaining", 0),
     supabase.from("documents").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("is_current", true),
     supabase.from("notes").select("id", { count: "exact", head: true }),
+    supabase.from("transactions").select("status").is("deleted_at", null).limit(2000),
   ]);
   const todayIso = new Date().toISOString().slice(0, 10);
   const { count: todayCount } = await supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", todayIso);
@@ -94,6 +96,10 @@ export default async function DashboardPage() {
   const bank = st.bank_balance === null || st.bank_balance === undefined ? null : Number(st.bank_balance);
   const liquid = cash !== null && bank !== null ? cash + bank : null;
   const cashPct = liquid && liquid > 0 ? Math.max(0, Math.min(100, Math.round((cash! / liquid) * 100))) : 50;
+  const BAR: Record<string, string> = { new: "bg-navy", in_progress: "bg-warn", awaiting_docs: "bg-orange", completed: "bg-ok", cancelled: "bg-mute" };
+  const statusCount = (statusRows ?? []).reduce<Record<string, number>>((m, r) => { m[r.status as string] = (m[r.status as string] ?? 0) + 1; return m; }, {});
+  const statusList = ["new", "in_progress", "awaiting_docs", "completed", "cancelled"].map((k) => ({ k, n: statusCount[k] ?? 0 })).filter((x) => x.n > 0);
+  const statusTotal = statusList.reduce((a, x) => a + x.n, 0);
   const tiles = [
     { href: "/transactions?status=open", label: "معاملات قيد الإجراء", n: st.in_progress ?? 0, sub: `${txnCount ?? 0} معاملة في المجموع`, icon: FileText, hot: false },
     { href: "/clients", label: "العملاء", n: clientCount ?? 0, sub: "عميل مسجّل", icon: Users, hot: false },
@@ -136,19 +142,8 @@ export default async function DashboardPage() {
       {/* Bento */}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section className="hero flex flex-col rounded-[22px] p-6 md:p-8 lg:col-span-5">
-          {/* the brand mark (rising bars and arrow), drawn large and faint into the corner */}
-          <svg className="hero-mark" viewBox="0 0 600 640" fill="none" aria-hidden="true">
-            <g fill="#fff" fillOpacity="0.10">
-              <rect x="60" y="220" width="60" height="245" />
-              <rect x="160" y="248" width="60" height="120" />
-              <rect x="261" y="132" width="60" height="312" />
-              <rect x="362" y="47" width="60" height="350" />
-            </g>
-            <path className="arrow-line" pathLength={1} d="M22 565 L198 388 L314 482 L548 262" stroke="#f15a27" strokeOpacity="0.5" strokeWidth="58" strokeLinejoin="miter" />
-            <path className="arrow-head" d="M470 240 L595 215 L585 345 Z" fill="#f15a27" fillOpacity="0.5" />
-          </svg>
           <div className="flex items-center justify-between text-sm text-white/65">
-            <span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
+            <span className="flex items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.5)]"><Image src="/logo.png" alt="" width={96} height={100} className="size-6 object-contain" /></span>{liquid !== null ? "السيولة المتاحة" : "المتبقي على العملاء"}</span>
             {canTreasury && <Link href="/treasury" className="inline-flex items-center gap-1 text-white/65 transition-colors hover:text-white">الصندوق <ArrowLeft className="size-3.5" /></Link>}
           </div>
           <div className="mt-5 whitespace-nowrap text-[clamp(1.7rem,2.6vw,3.1rem)] font-semibold leading-none tracking-tight num">{money(liquid ?? owedTotal)}</div>
@@ -226,7 +221,7 @@ export default async function DashboardPage() {
         {canReports && (
           <Card className="lg:col-span-8">
             <CardHeader title="الوارد والمنصرف وصافي الأتعاب" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
-            <div className="px-3 pb-4 pt-1 md:px-5">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات بعد" />}</div>
+            <div className="px-4 pb-5 pt-1 md:px-6">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات بعد" />}</div>
           </Card>
         )}
 
@@ -248,6 +243,27 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Card>
+
+        {statusTotal > 0 && (
+          <Card className="lg:col-span-12">
+            <CardHeader title="المعاملات حسب الحالة" action={<Button asChild variant="ghost" size="sm"><Link href="/transactions">عرض الكل <ArrowLeft /></Link></Button>} />
+            <div className="px-6 pb-6">
+              <div className="flex h-3 gap-[3px] overflow-hidden rounded-full">
+                {statusList.map((x) => <span key={x.k} className={`${BAR[x.k]} first:rounded-s-full last:rounded-e-full`} style={{ width: `${(x.n / statusTotal) * 100}%` }} />)}
+              </div>
+              <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+                {statusList.map((x) => (
+                  <li key={x.k}>
+                    <Link href={`/transactions?status=${x.k}`} className="group block">
+                      <div className="flex items-center gap-2 text-[13px] text-ink-3"><i className={`size-2.5 rounded-full ${BAR[x.k]}`} />{TXN_STATUS_LABEL[x.k]}</div>
+                      <div className="mt-1.5 flex items-baseline gap-2"><span className="text-2xl font-semibold leading-none num group-hover:text-navy">{x.n}</span><span className="text-xs text-ink-3 num">{Math.round((x.n / statusTotal) * 100)}%</span></div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+        )}
 
         <Card className="lg:col-span-7">
           <CardHeader title="آخر المعاملات" action={<Button asChild variant="ghost" size="sm"><Link href="/transactions">عرض الكل <ArrowLeft /></Link></Button>} />

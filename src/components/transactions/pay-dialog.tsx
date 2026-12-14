@@ -56,7 +56,7 @@ export function PayDialog({
             {Object.entries(METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </Field>
-        <Field label="دخل في أي حساب؟" hint={accounts.find((a) => a.id === acc)?.is_external ? "هذا الحساب خارج المكتب: يُسجَّل المبلغ على المعاملة لكنه لا يدخل كاش المكتب ولا البطاقة" : undefined}>
+        <Field label="دخل في أي حساب؟">
           <Select name="account_id" value={acc} onChange={(e) => { setAcc(e.target.value); setMethod(accounts.find((a) => a.id === e.target.value)?.kind === "bank" ? "bank_card" : "cash"); }} required>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " (خارج المكتب)" : ""}</option>)}
           </Select>
