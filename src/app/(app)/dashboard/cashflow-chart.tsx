@@ -17,7 +17,7 @@ type TipProps = { active?: boolean; payload?: { payload: P }[]; label?: string }
 function Tip({ active, payload }: TipProps) {
   const p = active ? payload?.[0]?.payload : undefined;
   if (!p) return null;
-  const rows: [string, number, string][] = [["أتعاب المكتب", p.net, FEES], ["الرسوم الحكومية", p.govt ?? p.outgoing, GOVT], ["الوارد", p.income, INCOME]];
+  const rows: [string, number, string][] = [["أتعاب المكتب", p.net, FEES], ["الرسوم الحكومية", p.govt ?? p.outgoing, GOVT], ["إجمالي المفوتر", p.income, INCOME]];
   return (
     <div className="min-w-44 rounded-xl border border-line bg-surface px-3.5 py-3 text-xs shadow-[var(--shadow-pop)]" dir="rtl">
       <div className="mb-2 text-[13px] font-bold text-ink">{p.month}</div>
@@ -35,8 +35,11 @@ function Tip({ active, payload }: TipProps) {
 
 export function CashflowChart({ data }: { data: P[] }) {
   const uid = useId().replace(/:/g, "");
-  const last = data[data.length - 1];
-  const prev = data.length > 1 ? data[data.length - 2] : undefined;
+  // the headline is the latest month that has any activity, so an empty new month does not show 0
+  let li = data.length - 1;
+  while (li > 0 && data[li].income === 0) li--;
+  const last = data[li];
+  const prev = li > 0 ? data[li - 1] : undefined;
   const delta = last && prev && prev.net !== 0 ? Math.round(((last.net - prev.net) / Math.abs(prev.net)) * 100) : null;
   const up = (delta ?? 0) >= 0;
 

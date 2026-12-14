@@ -9,6 +9,7 @@ import { LEDGER_KIND_LABEL, METHOD_LABEL, TXN_STATUS_LABEL } from "@/lib/permiss
 import { cn, fmtDate, money } from "@/lib/utils";
 import { RangePicker } from "./range-picker";
 import { CashflowChart } from "../dashboard/cashflow-chart";
+import { monthlyBilled } from "@/lib/monthly-fees";
 import { BalanceTrend, Donut, FlowBars } from "@/components/charts/charts";
 import { CHART } from "@/components/charts/palette";
 import { chartLabel } from "@/components/charts/labels";
@@ -48,9 +49,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   // chart granularity follows the length of the period so the picture is never too crowded or too sparse
   const spanDays = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86400000));
   const bucket = spanDays <= 45 ? "day" : spanDays <= 200 ? "week" : "month";
-  const [{ data }, { data: monthly }, { data: seriesRaw }] = await Promise.all([
+  const [{ data }, { data: seriesRaw }] = await Promise.all([
     supabase.rpc("period_report", { p_from: from, p_to: to }),
-    supabase.rpc("monthly_summary", { p_months: 6 }),
     supabase.rpc("period_series", { p_from: from, p_to: to, p_bucket: bucket }),
   ]);
   const r = (data ?? {}) as Rep;
@@ -78,10 +78,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   };
   const detailTitle = accountId ? `حركات «${accName}»` : TITLES[show];
 
-  const series = ((monthly ?? []) as { month: string; income: number; govt_paid: number; expenses: number; office_net: number }[]).map((m) => ({
-    month: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { month: "short" }).format(new Date(m.month)),
-    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), govt: Number(m.govt_paid), net: Number(m.office_net),
-  }));
+  const series = await monthlyBilled(supabase);
 
   const bucketLabel = (d: string) => chartLabel(d, bucket);
   const pts = ((seriesRaw ?? []) as { bucket: string; income: number; govt_paid: number; expenses: number; office_in: number; office_out: number; closing: number }[]).map((p) => ({

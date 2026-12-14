@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { StickyNote, BellRing, FileText, FolderOpen, Landmark, Users, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
 import { CashflowChart } from "./cashflow-chart";
+import { monthlyBilled, type MonthPoint } from "@/lib/monthly-fees";
 import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export default async function DashboardPage() {
     supabase.rpc("dashboard_stats"),
     supabase.from("document_alerts").select("id,client_id,client_name,type_name,title,expiry_date,days_left,bucket").in("bucket", ["expired", "critical", "upcoming"]).order("expiry_date").limit(5),
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,total,created_at").order("created_at", { ascending: false }).limit(5),
-    canReports ? supabase.rpc("monthly_summary", { p_months: 6 }) : Promise.resolve({ data: null }),
+    canReports ? monthlyBilled(supabase) : Promise.resolve([] as MonthPoint[]),
     canTreasury
       ? supabase.from("ledger_entries").select("id,direction,kind,amount,occurred_at,description,accounts(name),expense_categories(name)").is("voided_at", null).eq("dashboard_hidden", false).order("occurred_at", { ascending: false }).limit(5)
       : Promise.resolve({ data: null }),
@@ -86,10 +87,7 @@ export default async function DashboardPage() {
     { done: false, text: "اقرأ الشرح المبسّط لأهم المهام", href: "/help", show: true },
   ].filter((x) => x.show);
   const showStart = canStart && ((clientCount ?? 0) === 0 || (txnCount ?? 0) === 0);
-  const series = ((chart.data ?? []) as { month: string; income: number; govt_paid: number; expenses: number; office_net: number }[]).map((m) => ({
-    month: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { month: "short" }).format(new Date(m.month)),
-    income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), govt: Number(m.govt_paid), net: Number(m.office_net),
-  }));
+  const series = chart;
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "Asia/Dubai" }).format(new Date())) % 24;
   const greet = hour >= 5 && hour < 12 ? "صباح الخير" : hour >= 12 && hour < 16 ? "أهلاً بك" : hour >= 16 && hour < 20 ? "مساء الخير" : hour >= 20 ? "مساء النور" : "سهرة موفقة";
