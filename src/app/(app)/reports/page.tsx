@@ -9,6 +9,10 @@ import { LEDGER_KIND_LABEL, METHOD_LABEL, TXN_STATUS_LABEL } from "@/lib/permiss
 import { cn, fmtDate, money } from "@/lib/utils";
 import { RangePicker } from "./range-picker";
 import { CashflowChart } from "../dashboard/cashflow-chart";
+import { BalanceTrend, Donut, FlowBars } from "@/components/charts/charts";
+import { CHART } from "@/components/charts/palette";
+import { chartLabel } from "@/components/charts/labels";
+import { RankBars } from "@/components/charts/rank-bars";
 
 export const metadata = { title: "التقارير" };
 
@@ -41,9 +45,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const show = sp.show ?? "";
 
   const supabase = await createClient();
-  const [{ data }, { data: monthly }] = await Promise.all([
+  // chart granularity follows the length of the period so the picture is never too crowded or too sparse
+  const spanDays = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86400000));
+  const bucket = spanDays <= 45 ? "day" : spanDays <= 200 ? "week" : "month";
+  const [{ data }, { data: monthly }, { data: seriesRaw }] = await Promise.all([
     supabase.rpc("period_report", { p_from: from, p_to: to }),
     supabase.rpc("monthly_summary", { p_months: 6 }),
+    supabase.rpc("period_series", { p_from: from, p_to: to, p_bucket: bucket }),
   ]);
   const r = (data ?? {}) as Rep;
   const accounts = (r.accounts ?? []).map((a) => ({ ...a, opening: n(a.opening), in: n(a.in), out: n(a.out), transfers: n(a.transfers), adjust: n(a.adjust), closing: n(a.closing) }));
@@ -74,6 +82,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     month: new Intl.DateTimeFormat("ar-AE-u-nu-latn", { month: "short" }).format(new Date(m.month)),
     income: Number(m.income), outgoing: Number(m.govt_paid) + Number(m.expenses), net: Number(m.office_net),
   }));
+
+  const bucketLabel = (d: string) => chartLabel(d, bucket);
+  const pts = ((seriesRaw ?? []) as { bucket: string; income: number; govt_paid: number; expenses: number; office_in: number; office_out: number; closing: number }[]).map((p) => ({
+    label: bucketLabel(p.bucket), income: n(p.income), govt: n(p.govt_paid), expenses: n(p.expenses), office_in: n(p.office_in), office_out: n(p.office_out), balance: n(p.closing),
+  }));
+  const hasMoves = pts.some((p) => p.income || p.govt || p.expenses || p.office_in || p.office_out);
+  const bucketName = bucket === "day" ? "يومياً" : bucket === "week" ? "أسبوعياً" : "شهرياً";
+  const outTotal = n(r.govt_paid) + n(r.expenses);
+  const aging = [
+    { label: "0 - 30 يوم", value: n(r.aging?.d0_30), color: "var(--color-ok)" },
+    { label: "31 - 60 يوم", value: n(r.aging?.d31_60), color: "var(--color-warn)" },
+    { label: "61 - 90 يوم", value: n(r.aging?.d61_90), color: "var(--color-orange)" },
+    { label: "أكثر من 90 يوم", value: n(r.aging?.d90p), color: "var(--color-bad)" },
+  ];
 
   const base = `from=${from}&to=${to}`;
   const href = (s: string) => `/reports?${base}&show=${encodeURIComponent(s)}#details`;
@@ -159,6 +181,36 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
       </Section>
 
+      {/* 4 — the picture of the period */}
+      <Section n={4} title="الرسوم البيانية" hint={`حركة الفترة المختارة ${bucketName}، وكلها من نفس أرقام التقرير.`}>
+        {!hasMoves ? <Card><Empty title="لا توجد حركات في هذه الفترة" hint="اختر فترة أخرى لرؤية الرسوم." /></Card> : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="lg:col-span-2">
+              <CardHeader title="رصيد الصندوق والبطاقة" action={<span className="text-xs text-ink-3">من <span className="num">{money(r.office_opening, "")}</span> إلى <span className="num">{money(r.office_closing, "")}</span></span>} />
+              <div className="px-3 pb-4 md:px-5"><BalanceTrend data={pts.map((p) => ({ label: p.label, balance: p.balance }))} name="رصيد المكتب" /></div>
+            </Card>
+            <Card className="lg:col-span-2">
+              <CardHeader title="الداخل والخارج" action={<span className="text-xs text-ink-3">{bucketName}</span>} />
+              <div className="px-3 pb-4 md:px-5">
+                <FlowBars data={pts} series={[
+                  { key: "income", name: "دفعات العملاء", color: CHART.in, stack: "in" },
+                  { key: "govt", name: "رسوم حكومية", color: CHART.navy, stack: "out" },
+                  { key: "expenses", name: "مصاريف تشغيلية", color: CHART.orange, stack: "out" },
+                ]} />
+              </div>
+            </Card>
+            <Card>
+              <CardHeader title="أين ذهب المنصرف؟" action={<span className="text-xs text-ink-3">إجمالي <span className="num">{money(outTotal, "")}</span></span>} />
+              {outTotal > 0 ? <Donut centerLabel="المنصرف" data={[{ name: "رسوم حكومية", value: n(r.govt_paid) }, ...(r.expenses_by_category ?? []).map((x) => ({ name: x.name, value: n(x.total) }))]} colors={[CHART.navy, ...CHART.cats.slice(1)]} /> : <Empty title="لا يوجد منصرف في هذه الفترة" />}
+            </Card>
+            <Card>
+              <CardHeader title="من أين دخلت الدفعات؟" action={<span className="text-xs text-ink-3">إجمالي <span className="num">{money(r.income, "")}</span></span>} />
+              {n(r.income) > 0 ? <Donut centerLabel="المستلم" data={(r.by_method ?? []).map((x) => ({ name: x.method ? METHOD_LABEL[x.method] ?? x.method : "غير محدد", value: n(x.total) }))} /> : <Empty title="لا توجد دفعات في هذه الفترة" />}
+            </Card>
+          </div>
+        )}
+      </Section>
+
       {show && detailTitle && (
         <Card id="details" className="mb-5 scroll-mt-20 border-navy/30">
           <CardHeader title={detailTitle} action={<Link href={`/reports?${base}`} className="flex items-center gap-1 rounded-ctl px-2 py-1 text-sm text-ink-3 hover:bg-mute-soft"><X className="size-4" /> إغلاق</Link>} />
@@ -221,45 +273,32 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader title="المصاريف حسب البند" />
-          <List rows={(r.expenses_by_category ?? []).map((x) => [x.name, money(x.total)])} />
+          <CardHeader title="أداء الموظفين" action={<span className="text-xs text-ink-3">أتعاب مفوترة</span>} />
+          {(r.by_employee ?? []).some((x) => n(x.fees) > 0)
+            ? <RankBars items={(r.by_employee ?? []).map((x) => ({ label: x.name, sub: `${x.count} معاملة`, value: n(x.fees) }))} />
+            : <Empty title="لا توجد بيانات" />}
         </Card>
         <Card>
-          <CardHeader title="الدفعات حسب الوسيلة" />
-          <List rows={(r.by_method ?? []).map((x) => [x.method ? METHOD_LABEL[x.method] ?? x.method : "—", money(x.total)])} />
-        </Card>
-        <Card>
-          <CardHeader title="أداء الموظفين (أتعاب مفوترة)" />
-          <List rows={(r.by_employee ?? []).map((x) => [`${x.name} (${x.count})`, money(x.fees)])} />
-        </Card>
-        <Card>
-          <CardHeader title="أعلى العملاء" />
-          {!(r.top_clients ?? []).length ? <Empty title="لا توجد بيانات" /> : (
-            <ul className="divide-y divide-line text-sm">
-              {r.top_clients.map((c) => (
-                <li key={c.id} className="flex items-center justify-between px-4 py-2.5">
-                  <Link href={`/clients/${c.id}`} className="hover:text-navy">{c.name} <span className="text-xs text-ink-3">({c.count})</span></Link>
-                  <span className="num">{money(c.total)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CardHeader title="أعلى العملاء" action={<span className="text-xs text-ink-3">حسب إجمالي الفواتير</span>} />
+          {(r.top_clients ?? []).length
+            ? <RankBars color="var(--color-orange)" items={r.top_clients.map((c) => ({ label: c.name, sub: `${c.count} معاملة`, value: n(c.total), href: `/clients/${c.id}` }))} />
+            : <Empty title="لا توجد بيانات" />}
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader title="المبالغ المستحقة على العملاء حسب عمرها" action={<Link href="/receivables" className="text-sm text-navy hover:underline">عرض التفاصيل</Link>} />
-          <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
-            {([["0 - 30 يوم", r.aging?.d0_30], ["31 - 60 يوم", r.aging?.d31_60], ["61 - 90 يوم", r.aging?.d61_90], ["أكثر من 90 يوم", r.aging?.d90p]] as const).map(([l, v], i) => (
-              <div key={l} className="bg-surface p-4">
-                <div className="text-xs text-ink-3">{l}</div>
-                <div className={`mt-1 text-lg font-semibold ${i === 3 && Number(v) > 0 ? "text-bad" : ""}`}><span className="num">{money(v)}</span></div>
+          {n(r.aging?.total) > 0 ? (
+            <>
+              <div className="mx-5 mb-4 flex h-3 overflow-hidden rounded-full bg-mute-soft" role="img" aria-label="توزيع المستحقات حسب العمر">
+                {aging.filter((a) => a.value > 0).map((a) => <div key={a.label} style={{ width: `${(a.value / n(r.aging?.total)) * 100}%`, background: a.color }} title={`${a.label}: ${money(a.value)}`} />)}
               </div>
-            ))}
-          </div>
+              <RankBars items={aging} />
+            </>
+          ) : <Empty title="لا توجد مبالغ مستحقة" hint="كل المعاملات مسدّدة." />}
           <div className="border-t border-line px-4 py-2.5 text-sm text-ink-2">الإجمالي المستحق حالياً: <b className={cn("num", n(r.aging?.total) > 0 && "text-bad")}>{money(r.aging?.total)}</b></div>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader title="الوارد والمنصرف — آخر 6 أشهر" />
-          <div className="p-4">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات" />}</div>
+          <CardHeader title="الوارد والمنصرف وصافي الأتعاب" action={<span className="text-xs text-ink-3">آخر 6 أشهر</span>} />
+          <div className="px-3 pb-4 md:px-5">{series.length ? <CashflowChart data={series} /> : <Empty title="لا توجد حركات" />}</div>
         </Card>
       </div>
     </>
@@ -298,13 +337,3 @@ function Tile({ label, value, hint, tone, strong, to, active }: { label: string;
   return to ? <Link href={to} scroll={false} className="block">{body}</Link> : body;
 }
 
-function List({ rows }: { rows: [string, string][] }) {
-  if (!rows.length) return <Empty title="لا توجد بيانات في هذه الفترة" />;
-  return (
-    <ul className="divide-y divide-line text-sm">
-      {rows.map(([a, b], i) => (
-        <li key={i} className="flex items-center justify-between px-4 py-2.5"><span>{a}</span><span className="num">{b}</span></li>
-      ))}
-    </ul>
-  );
-}

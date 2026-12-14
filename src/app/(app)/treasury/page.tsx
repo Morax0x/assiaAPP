@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Banknote, CreditCard, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader } from "@/components/ui/card";
+import { Card, CardHeader, PageHeader } from "@/components/ui/card";
+import { ReconChart } from "@/components/charts/charts";
+import { chartLabel } from "@/components/charts/labels";
 import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/auth";
 import { BalancesDialog, ExpenseDialog, ReconcileDialog, TransferDialog } from "@/components/treasury/treasury-dialogs";
@@ -33,6 +35,14 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
   }
   const accounts = (bal ?? []).map((b) => ({ id: b.account_id as string, name: b.name as string, kind: b.kind as string, balance: Number(b.balance), external: !!(extAcc ?? []).find((x) => x.id === b.account_id)?.is_external }));
   const canWrite = s.perms.has("treasury.write");
+  // stock-take history, oldest first, for the chart and the summary tiles
+  const reconPts = [...(recs ?? [])].reverse().map((r) => {
+    const x = r as unknown as { accounts: { name: string } | null };
+    return { label: chartLabel(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(new Date(r.reconciled_at)), "day"), difference: Number(r.difference), account: x.accounts?.name ?? "", system: Number(r.system_balance), actual: Number(r.actual_balance) };
+  });
+  const matched = reconPts.filter((p) => p.difference === 0).length;
+  const shortage = reconPts.filter((p) => p.difference < 0).reduce((a, p) => a + p.difference, 0);
+  const surplus = reconPts.filter((p) => p.difference > 0).reduce((a, p) => a + p.difference, 0);
   const ICON = { cash: Banknote, bank: CreditCard, other: Landmark } as const;
 
   return (
@@ -76,6 +86,25 @@ export default async function TreasuryPage({ searchParams }: { searchParams: Pro
         </div>
       )}
       <LedgerList isOwner={s.profile.role === "owner"} rows={(entryRows ?? []) as unknown as LedgerRow[]} accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} categories={cats ?? []} canWrite={canWrite} />
+      {reconPts.length > 0 && (
+        <Card className="mt-5">
+          <CardHeader title="دقة الجرد" action={<span className="text-xs text-ink-3">آخر {reconPts.length} عملية جرد</span>} />
+          <div className="grid grid-cols-2 gap-3 px-5 pb-3 sm:grid-cols-4">
+            <div><div className="text-xs text-ink-3">نسبة المطابقة</div><div className={`mt-1 text-lg font-semibold num ${matched === reconPts.length ? "text-ok" : ""}`}>{Math.round((matched / reconPts.length) * 100)}%</div><div className="text-xs text-ink-3 num">{matched} من {reconPts.length}</div></div>
+            <div><div className="text-xs text-ink-3">عجز مجمّع</div><div className={`mt-1 text-lg font-semibold num ${shortage < 0 ? "text-bad" : ""}`} dir="ltr">{money(shortage, "")}</div></div>
+            <div><div className="text-xs text-ink-3">زيادة مجمّعة</div><div className={`mt-1 text-lg font-semibold num ${surplus > 0 ? "text-warn" : ""}`} dir="ltr">{surplus > 0 ? "+" : ""}{money(surplus, "")}</div></div>
+            <div><div className="text-xs text-ink-3">صافي الفروقات</div><div className="mt-1 text-lg font-semibold num" dir="ltr">{shortage + surplus > 0 ? "+" : ""}{money(shortage + surplus, "")}</div></div>
+          </div>
+          <div className="px-3 pb-4 md:px-5">
+            <ReconChart data={reconPts} />
+            <div className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-ink-3">
+              <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-ok opacity-40" />مطابق</span>
+              <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-orange" />زيادة عن النظام</span>
+              <span className="flex items-center gap-1.5"><i className="size-2 rounded-full bg-bad" />عجز عن النظام</span>
+            </div>
+          </div>
+        </Card>
+      )}
       <Card className="mt-5">
         <div className="border-b border-line px-4 py-3 text-base font-semibold">سجل جرد الصندوق</div>
         {!(recs?.length) ? (
