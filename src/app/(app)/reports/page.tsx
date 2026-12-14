@@ -112,7 +112,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Section n={1} title="الكاش والرصيد" hint="الرصيد الحقيقي في الصندوق والبطاقة، وكيف تغيّر خلال الفترة المختارة.">
         <div className="mb-3 grid gap-3 sm:grid-cols-2">
           <Card className="p-4">
-            <div className="text-[13px] text-ink-2">المتاح الآن (كاش + بطاقة المكتب)</div>
+            <div className="text-[13px] text-ink-2">المتاح الآن — كاش + بطاقة المكتب</div>
             <div className="mt-2 text-2xl font-bold"><span className="num">{money(r.office_now)}</span></div>
             <div className="mt-1 text-xs text-ink-3">رصيد اليوم، لا يتأثر باختيار الفترة.</div>
           </Card>

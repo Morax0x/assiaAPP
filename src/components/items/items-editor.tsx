@@ -95,7 +95,7 @@ export function ItemsEditor({
             value="" onChange={(e) => addFromCatalog(e.target.value)} aria-label="إضافة من قائمة الخدمات"
             className="h-11 w-full rounded-ctl border border-navy/40 bg-navy-soft ps-10 pe-3 text-[15px] font-medium text-navy"
           >
-            <option value="">إضافة خدمة من القائمة (الأسعار تمتلئ تلقائياً)</option>
+            <option value="">إضافة خدمة من القائمة — الأسعار تمتلئ تلقائياً</option>
             {grouped.map(([cat, list]) => (
               <optgroup key={cat} label={cat}>
                 {list.map((s) => <option key={s.id} value={s.id}>{s.name}{s.default_govt_fee + s.default_office_fee > 0 ? ` — ${money(s.default_govt_fee + s.default_office_fee, "")}` : ""}</option>)}
@@ -116,7 +116,7 @@ export function ItemsEditor({
               <div className="min-w-0 flex-1">
                 <Input
                   list={listId} value={r.description} onChange={(e) => onDescription(r, e.target.value)}
-                  placeholder="اسم الخدمة أو البند (اكتب أو اختر من القائمة)" aria-label="وصف البند"
+                  placeholder="اسم الخدمة أو البند — اكتب أو اختر من القائمة" aria-label="وصف البند"
                 />
               </div>
               {rows.length > 1 && (
@@ -135,7 +135,7 @@ export function ItemsEditor({
               <label className="space-y-1"><span className="text-xs text-ink-3">أتعاب المكتب</span>
                 <Input type="number" min="0" step="0.01" value={r.fee_unit} onChange={(e) => patch(r.key, { fee_unit: e.target.value, totalTyped: null })} placeholder="0" dir="ltr" className="text-start" inputMode="decimal" />
               </label>
-              <label className="space-y-1"><span className="text-xs font-semibold text-navy">المجموع (يحسب الأتعاب)</span>
+              <label className="space-y-1"><span className="text-xs font-semibold text-navy">المجموع · يحسب الأتعاب</span>
                 <Input type="number" min="0" step="0.01" value={r.totalTyped ?? (num(r.qty) * (num(r.govt_unit) + num(r.fee_unit)) || "")} onChange={(e) => setLineTotal(r, e.target.value)} placeholder="0" dir="ltr" className="border-navy/40 text-start" inputMode="decimal" />
               </label>
             </div>
@@ -143,7 +143,7 @@ export function ItemsEditor({
               <p className="mt-1 ps-8 text-xs text-warn">المجموع أقل من الرسوم الحكومية، فالأتعاب صفر.</p>
             )}
             <div className="mt-2 ps-8">
-              <label className="block space-y-1 sm:max-w-[16rem]"><span className="text-xs text-ink-3">تاريخ هذا البند (اتركه فارغاً ليكون تاريخ المعاملة)</span>
+              <label className="block space-y-1 sm:max-w-[16rem]"><span className="text-xs text-ink-3">تاريخ هذا البند — اتركه فارغاً ليكون تاريخ المعاملة</span>
                 <DateField value={r.item_date} onChange={(iso) => patch(r.key, { item_date: iso })} ariaLabel="تاريخ البند" />
               </label>
             </div>

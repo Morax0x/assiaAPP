@@ -18,7 +18,7 @@ export default async function ImportPage() {
       <PageHeader
         back={{ href: "/documents", label: "رجوع للمستندات" }}
         title="رفع ملفاتك الحالية دفعة واحدة"
-        description="اختر مجلداً من جهازك فتُرفع كل ملفاته بنفس ترتيب مجلداته. ضع تصنيفاً (مكان أو جهة) ليسهل البحث بعدها."
+        description="اختر مجلداً من جهازك فتُرفع كل ملفاته بنفس ترتيب مجلداته. ضع تصنيفاً · مكان أو جهة ليسهل البحث بعدها."
       />
       <BulkImport clients={clients ?? []} types={types ?? []} />
     </div>

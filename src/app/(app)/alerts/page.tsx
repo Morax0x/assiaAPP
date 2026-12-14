@@ -14,7 +14,7 @@ export default async function AlertsPage() {
   const [{ data: baseRows }, { data: types }, { data: reminders }, { data: folders }, { data: noteRows }] = await Promise.all([
     supabase.from("document_center").select("*").order("expiry_date"),
     supabase.from("document_types").select("id,name").order("sort_order"),
-    supabase.from("reminders").select("id,title,note,remind_date,done").order("done").order("remind_date"),
+    supabase.from("reminders").select("id,title,note,remind_date,remind_time,done").order("done").order("remind_date"),
     supabase.from("documents").select("id,folder").eq("is_current", true).is("deleted_at", null).not("expiry_date", "is", null),
     supabase.from("notes").select("id,title,body,remind_date,visibility,assigned_to,created_by").not("remind_date", "is", null).eq("done", false).order("remind_date").limit(50),
   ]);

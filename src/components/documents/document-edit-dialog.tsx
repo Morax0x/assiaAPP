@@ -78,7 +78,7 @@ export function DocumentEditDialog({ doc, clientId, types, iconOnly, folder: fol
             <Field label="التصنيف / المكان"><Input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={80} /></Field>
             <Field label="مرتبط بمعاملة" className="sm:col-span-2">
               <Select value={txn} onChange={(e) => setTxn(e.target.value)}>
-                <option value="">بدون معاملة (ملف عام للعميل)</option>
+                <option value="">بدون معاملة · ملف عام للعميل</option>
                 {txns.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </Select>
             </Field>

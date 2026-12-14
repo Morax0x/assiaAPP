@@ -6,11 +6,21 @@ import { cn } from "@/lib/utils";
 
 type Theme = "system" | "light" | "dark";
 type Fs = "sm" | "md" | "lg";
+type FontKey = "plex" | "cairo" | "tajawal" | "almarai" | "readex" | "kufi";
+const FONTS: { key: FontKey; label: string; css: string }[] = [
+  { key: "plex", label: "IBM Plex", css: "var(--font-plex)" },
+  { key: "cairo", label: "Cairo", css: "var(--font-cairo)" },
+  { key: "tajawal", label: "Tajawal", css: "var(--font-tajawal)" },
+  { key: "almarai", label: "Almarai", css: "var(--font-almarai)" },
+  { key: "readex", label: "Readex", css: "var(--font-readex)" },
+  { key: "kufi", label: "Noto Kufi", css: "var(--font-kufi)" },
+];
 
-function apply(theme: Theme, fs: Fs) {
+function apply(theme: Theme, fs: Fs, font: FontKey = "plex") {
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.fs = fs;
+  document.documentElement.dataset.font = font;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", dark ? "#0a111c" : "#0a1c37");
 }
@@ -22,23 +32,25 @@ function read<T extends string>(key: string, fallback: T, allowed: T[]): T {
 export function useDisplayPrefs() {
   const [theme, setTheme] = React.useState<Theme>("light");
   const [fs, setFs] = React.useState<Fs>("md");
+  const [font, setFont] = React.useState<FontKey>("plex");
   React.useEffect(() => {
     setTheme(read<Theme>("theme", "light", ["system", "light", "dark"]));
     setFs(read<Fs>("fs", "md", ["sm", "md", "lg"]));
+    setFont(read<FontKey>("font", "plex", FONTS.map((f) => f.key)));
   }, []);
   React.useEffect(() => {
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => apply("system", fs);
+    const on = () => apply("system", fs, font);
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, [theme, fs]);
-  const set = (t: Theme, f: Fs) => {
-    setTheme(t); setFs(f);
-    try { localStorage.setItem("theme", t); localStorage.setItem("fs", f); } catch {}
-    apply(t, f);
+  }, [theme, fs, font]);
+  const set = (t: Theme, f: Fs, ff: FontKey) => {
+    setTheme(t); setFs(f); setFont(ff);
+    try { localStorage.setItem("theme", t); localStorage.setItem("fs", f); localStorage.setItem("font", ff); } catch {}
+    apply(t, f, ff);
   };
-  return { theme, fs, setTheme: (t: Theme) => set(t, fs), setFs: (f: Fs) => set(theme, f) };
+  return { theme, fs, font, setTheme: (t: Theme) => set(t, fs, font), setFs: (f: Fs) => set(theme, f, font), setFont: (ff: FontKey) => set(theme, fs, ff) };
 }
 
 const THEMES: { key: Theme; label: string; icon: typeof Sun }[] = [
@@ -54,7 +66,7 @@ const SIZES: { key: Fs; label: string; cls: string }[] = [
 
 /** Full panel (used in the mobile drawer and the settings page). */
 export function DisplayPanel({ className, compact }: { className?: string; compact?: boolean }) {
-  const { theme, fs, setTheme, setFs } = useDisplayPrefs();
+  const { theme, fs, font, setTheme, setFs, setFont } = useDisplayPrefs();
   const row = (label: string, body: React.ReactNode) => (
     <div className={compact ? "flex items-center gap-2" : undefined}>
       <div className={cn("text-xs font-medium text-ink-2", compact ? "w-12 shrink-0" : "mb-1.5")}>{label}</div>
@@ -71,7 +83,23 @@ export function DisplayPanel({ className, compact }: { className?: string; compa
           <t.icon className="size-4 shrink-0" strokeWidth={1.75} />{!compact && t.label}
         </button>
       )))}
-      {row("الخط", SIZES.map((s) => (
+      {!compact && (
+        <div>
+          <div className="mb-1.5 text-xs font-medium text-ink-2">نوع الخط</div>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {FONTS.map((f) => (
+              <button
+                key={f.key} type="button" onClick={() => setFont(f.key)} aria-pressed={font === f.key}
+                className={cn("flex h-14 flex-col items-center justify-center rounded-ctl border leading-tight", font === f.key ? "border-navy bg-navy-soft text-navy" : "border-line text-ink-2 hover:bg-mute-soft")}
+              >
+                <span className="text-[17px] font-semibold" style={{ fontFamily: f.css }}>أهلاً بك 123</span>
+                <span className="text-[11px] opacity-70" dir="ltr">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {row("حجم الخط", SIZES.map((s) => (
         <button
           key={s.key} onClick={() => setFs(s.key)} aria-pressed={fs === s.key} aria-label={s.label}
           className={cn("flex items-center justify-center rounded-ctl border font-semibold", compact ? "h-9" : "h-11", compact ? (s.key === "sm" ? "text-[12px]" : s.key === "md" ? "text-[15px]" : "text-[18px]") : s.cls, fs === s.key ? "border-navy bg-navy-soft text-navy" : "border-line text-ink-2 hover:bg-mute-soft")}

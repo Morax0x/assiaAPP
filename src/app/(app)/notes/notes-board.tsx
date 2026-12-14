@@ -93,7 +93,7 @@ function Composer({ people, me }: { people: Person[]; me: string }) {
   return (
     <div className="mx-auto mb-6 max-w-3xl rounded-card border border-line bg-surface shadow-[0_1px_3px_rgba(18,26,43,0.04),0_14px_34px_-20px_rgba(18,26,43,0.18)]">
       <ActionForm key={k} action={createNote} submitLabel="حفظ الملاحظة" onSuccess={() => { setOpen(false); setK((x) => x + 1); }} className="p-3">
-        {open && <Input name="title" placeholder="العنوان (اختياري)" maxLength={120} className="mb-1 border-0 bg-transparent px-2 text-base font-semibold shadow-none focus:ring-0" />}
+        {open && <Input name="title" placeholder="العنوان · اختياري" maxLength={120} className="mb-1 border-0 bg-transparent px-2 text-base font-semibold shadow-none focus:ring-0" />}
         <Textarea
           name="body" placeholder="اكتب ملاحظة أو فكرة أو تذكيراً..." onFocus={() => setOpen(true)}
           className={cn("resize-none border-0 bg-transparent px-2 shadow-none focus:ring-0", open ? "min-h-28" : "min-h-12")}
@@ -154,7 +154,7 @@ function NoteCard({ n, people, me, isAdmin, nameOf }: { n: NoteRow; people: Pers
               trigger={<Pencil />} triggerProps={{ variant: "ghost", size: "icon", className: "size-8", title: "تعديل" }}
             >
               <div className="space-y-3">
-                <Input name="title" defaultValue={n.title ?? ""} placeholder="العنوان (اختياري)" maxLength={120} />
+                <Input name="title" defaultValue={n.title ?? ""} placeholder="العنوان · اختياري" maxLength={120} />
                 <Textarea name="body" defaultValue={n.body} className="min-h-32" placeholder="نص الملاحظة" />
                 <Options people={people} me={me} init={{ audience, person: n.assigned_to ?? "", date: n.remind_date ?? "", color: n.color }} />
               </div>

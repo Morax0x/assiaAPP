@@ -51,7 +51,7 @@ export function NoteReminders({ rows }: { rows: NoteReminder[] }) {
       {rest.length > 0 && (
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-ink-2 transition-colors hover:bg-bg hover:text-navy">
           <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
-          {open ? "طي التذكيرات" : `عرض باقي التذكيرات (${rest.length})`}
+          {open ? "طي التذكيرات" : `عرض باقي التذكيرات · ${rest.length}`}
         </button>
       )}
     </Card>

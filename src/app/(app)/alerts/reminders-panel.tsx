@@ -11,7 +11,7 @@ import { Field, Input, Textarea } from "@/components/ui/form";
 import { createReminder, deleteReminder, setReminderDone } from "@/modules/reminders/actions";
 import { cn, fmtDate } from "@/lib/utils";
 
-export type ReminderRow = { id: string; title: string; note: string | null; remind_date: string; done: boolean };
+export type ReminderRow = { id: string; title: string; note: string | null; remind_date: string; remind_time?: string | null; done: boolean };
 
 export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
   const router = useRouter();
@@ -35,7 +35,7 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
   return (
     <Card>
       <CardHeader
-        title={`تذكيراتي${rows.length ? ` (${rows.length})` : ""}`}
+        title={`تذكيراتي${rows.length ? ` · ${rows.length}` : ""}`}
         action={
           <ActionDialog trigger={<><BellPlus /> إضافة تذكير</>} title="تذكير جديد" description="اكتب أي تذكير تريده وحدّد تاريخه، ولا يشترط أن يكون مرتبطاً بمستند." action={createReminder} submitLabel="حفظ التذكير" triggerProps={{ size: "sm" }}>
             <Field label="نص التذكير">
@@ -44,7 +44,10 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
             <Field label="تاريخ التذكير">
               <DateField name="remind_date" required />
             </Field>
-            <Field label="ملاحظات (اختياري)">
+            <Field label="الساعة · اختياري" hint="حدّد ساعة ليصلك الإشعار فيها بالضبط. بدون ساعة يصلك تذكير باليوم الساعة 9 صباحاً.">
+              <Input name="remind_time" type="time" dir="ltr" className="text-start" />
+            </Field>
+            <Field label="ملاحظات · اختياري">
               <Textarea name="note" />
             </Field>
           </ActionDialog>
@@ -63,7 +66,7 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
                 <div className="min-w-0 flex-1">
                   <div className={cn("text-sm font-semibold", r.done && "line-through")}>{r.title}</div>
                   {r.note && <div className="mt-0.5 text-xs text-ink-3">{r.note}</div>}
-                  <div className="mt-1 text-xs text-ink-3"><span className="num">{fmtDate(r.remind_date)}</span>{!r.done && <> · <span className={d < 0 ? "text-bad" : d <= 3 ? "text-warn" : ""}>{d < 0 ? `متأخر ${-d} يوم` : d === 0 ? "اليوم" : d === 1 ? "غداً" : `بعد ${d} يوم`}</span></>}</div>
+                  <div className="mt-1 text-xs text-ink-3"><span className="num">{fmtDate(r.remind_date)}{r.remind_time ? ` · ${r.remind_time.slice(0, 5)}` : ""}</span>{!r.done && <> · <span className={d < 0 ? "text-bad" : d <= 3 ? "text-warn" : ""}>{d < 0 ? `متأخر ${-d} يوم` : d === 0 ? "اليوم" : d === 1 ? "غداً" : `بعد ${d} يوم`}</span></>}</div>
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => run(r.id, () => setReminderDone(r.id, !r.done))}>
@@ -78,7 +81,7 @@ export function RemindersPanel({ rows }: { rows: ReminderRow[] }) {
         {rest.length > 0 && (
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-ink-2 transition-colors hover:bg-bg hover:text-navy">
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            {open ? "طي التذكيرات" : `عرض باقي التذكيرات (${rest.length})`}
+            {open ? "طي التذكيرات" : `عرض باقي التذكيرات · ${rest.length}`}
           </button>
         )}
         </>

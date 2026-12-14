@@ -41,12 +41,12 @@ export default async function UsersSettings() {
       <OfficeLinkCard enabled={link.ok ? !!link.data?.enabled : false} url={link.ok ? link.data?.url ?? null : null} />
       <Card>
         <CardHeader
-          title={`المستخدمون (${active.length})`}
+          title={`المستخدمون · ${active.length}`}
           action={
             <ActionDialog title="إضافة مستخدم" trigger={<><Plus /> إضافة مستخدم</>} triggerProps={{ size: "sm", variant: "primary" }} action={createUser}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="الاسم"><Input name="full_name" required /></Field>
-                <Field label="المسمى (يكتبه كما تريد)"><Input name="job_title" placeholder="مثال: محاسب، مندوب، مديرة المكتب" /></Field>
+                <Field label="المسمى · يكتبه كما تريد"><Input name="job_title" placeholder="مثال: محاسب، مندوب، مديرة المكتب" /></Field>
                 <Field label="الهاتف"><Input name="phone" dir="ltr" className="text-start" inputMode="tel" /></Field>
                 <Field label="صلاحيات البداية" hint="تعدّلها بعد الحفظ كما تشاء">
                   <Select name="preset" defaultValue="staff">
@@ -54,8 +54,8 @@ export default async function UsersSettings() {
                   </Select>
                 </Field>
                 <p className="text-sm leading-7 text-ink-3 sm:col-span-2">يدخل من رابط المكتب ويختار اسمه ورمزه، فلا حاجة لبريد أو كلمة مرور. اكتبهما فقط إن أردتَ أن يدخل من صفحة تسجيل الدخول العادية:</p>
-                <Field label="البريد (اختياري)"><Input name="email" type="email" dir="ltr" className="text-start" /></Field>
-                <Field label="كلمة المرور (اختياري)"><Input name="password" type="text" minLength={8} dir="ltr" className="text-start" autoComplete="off" /></Field>
+                <Field label="البريد · اختياري"><Input name="email" type="email" dir="ltr" className="text-start" /></Field>
+                <Field label="كلمة المرور · اختياري"><Input name="password" type="text" minLength={8} dir="ltr" className="text-start" autoComplete="off" /></Field>
               </div>
             </ActionDialog>
           }
@@ -66,7 +66,7 @@ export default async function UsersSettings() {
               <Link href={`/settings/users/${u.id}`} className="flex min-h-[4.5rem] items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
                 <Avatar name={u.full_name} src={u.avatar} className="size-12 text-lg" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-semibold">{u.full_name}{u.id === s.userId && <span className="ms-2 text-xs font-normal text-ink-3">(أنت)</span>}{u.role === "owner" && <span className="ms-2 text-xs font-normal text-ink-3">(حساب المالك)</span>}</div>
+                  <div className="truncate text-[15px] font-semibold">{u.full_name}{u.id === s.userId && <span className="ms-2 text-xs font-normal text-ink-3"> · أنت</span>}{u.role === "owner" && <span className="ms-2 text-xs font-normal text-ink-3"> · حساب المالك</span>}</div>
                   <div className="truncate text-sm text-ink-3">{[u.job_title, u.phone].filter(Boolean).join(" · ") || "—"}</div>
                   <div className="mt-0.5 text-xs leading-5 text-ink-3">{(() => { const c = canDo(u); if (u.role === "owner") return "كل الصلاحيات"; const names = c.filter((k) => !k.endsWith(".delete")).map((k) => PERMISSION_SHORT[k]).filter(Boolean); return c.length === 0 ? "عرض فقط" : `${c.length} من ${PERMISSIONS.length} صلاحية: ${names.slice(0, 4).join("، ")}${names.length > 4 ? "…" : ""}`; })()}</div>
                 </div>
@@ -80,7 +80,7 @@ export default async function UsersSettings() {
       </Card>
       {archived.length > 0 && (
         <Card className="mt-4">
-          <CardHeader title={`المؤرشفون (${archived.length})`} />
+          <CardHeader title={`المؤرشفون · ${archived.length}`} />
           <ul className="divide-y divide-line px-2">
             {archived.map((u) => (
               <li key={u.id} className="flex items-center gap-3 px-4 py-3 text-sm">

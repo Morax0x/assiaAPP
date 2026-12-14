@@ -14,7 +14,7 @@ export function DocTypePicker({
       <Field label={label}>
         <Select value={typeId} onChange={(e) => onChange(e.target.value, custom)} disabled={disabled}>
           {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          <option value={CUSTOM_TYPE}>＋ نوع آخر (أكتب اسمه)</option>
+          <option value={CUSTOM_TYPE}>＋ نوع آخر · أكتب اسمه</option>
         </Select>
       </Field>
       {typeId === CUSTOM_TYPE && (

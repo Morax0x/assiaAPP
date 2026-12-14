@@ -16,7 +16,7 @@ function Fields({ s, categories }: { s?: Service; categories: string[] }) {
     <div className="grid gap-3 sm:grid-cols-2">
       {s && <input type="hidden" name="id" value={s.id} />}
       <Field label="اسم الخدمة بالعربية"><Input name="name" defaultValue={s?.name} required placeholder="مثال: تجديد رخصة تجارية" /></Field>
-      <Field label="الاسم بالإنجليزية (يظهر في الفاتورة)"><Input name="name_en" defaultValue={s?.name_en} dir="ltr" className="text-start" placeholder="Trade License Renewal" /></Field>
+      <Field label="الاسم بالإنجليزية — يظهر في الفاتورة"><Input name="name_en" defaultValue={s?.name_en} dir="ltr" className="text-start" placeholder="Trade License Renewal" /></Field>
       <Field label="التصنيف" className="sm:col-span-2">
         <Input name="category" list={listId} defaultValue={s?.category} placeholder="اختر أو اكتب تصنيفاً جديداً" />
         <datalist id={listId}>{categories.map((c) => <option key={c} value={c} />)}</datalist>

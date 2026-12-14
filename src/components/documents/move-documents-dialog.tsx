@@ -66,9 +66,9 @@ export function MoveDocumentsDialog({
             </Select>
           </Field>
           {target && (
-            <Field label="ربطها بمعاملة (اختياري)">
+            <Field label="ربطها بمعاملة · اختياري">
               <Select value={txn} onChange={(e) => setTxn(e.target.value)}>
-                <option value="">بدون معاملة (ملف عام)</option>
+                <option value="">بدون معاملة · ملف عام</option>
                 {txns.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </Select>
             </Field>

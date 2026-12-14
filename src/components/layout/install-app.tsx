@@ -81,7 +81,7 @@ export function InstallAppButton({ className, iconOnly }: { className?: string; 
       <DialogContent title="تثبيت التطبيق على هاتفك" description="يصير لك أيقونة بين تطبيقاتك، ويفتح بملء الشاشة.">
         {e.inApp ? (
           <div className="space-y-4">
-            <p className="rounded-xl bg-warn-soft px-4 py-3 text-[15px] leading-7 text-warn">أنت تفتح الرابط من داخل تطبيق آخر (مثل واتساب)، والتثبيت لا يعمل من هناك.</p>
+            <p className="rounded-xl bg-warn-soft px-4 py-3 text-[15px] leading-7 text-warn">أنت تفتح الرابط من داخل تطبيق آخر · مثل واتساب، والتثبيت لا يعمل من هناك.</p>
             <ol className="space-y-3">
               <Step n={1}>اضغط على النقاط أو أيقونة المشاركة في الأعلى أو الأسفل.</Step>
               <Step n={2}>اختر <Chip>فتح في {e.ios ? "Safari" : "Chrome"}</Chip></Step>
@@ -91,7 +91,7 @@ export function InstallAppButton({ className, iconOnly }: { className?: string; 
         ) : e.ios ? (
           <div className="space-y-4">
             <ol className="space-y-3.5">
-              <Step n={1}>افتح هذا الرابط في <b>Safari</b> {!e.safari && <span className="text-ink-3">(المتصفح الأزرق ذو البوصلة)</span>}</Step>
+              <Step n={1}>افتح هذا الرابط في <b>Safari</b> {!e.safari && <span className="text-ink-3"> — المتصفح الأزرق ذو البوصلة</span>}</Step>
               <Step n={2}>اضغط زر المشاركة <Chip><Share className="size-4 text-navy" /> مشاركة</Chip> في أسفل الشاشة.</Step>
               <Step n={3}>مرّر للأسفل واضغط <Chip><SquarePlus className="size-4 text-navy" /> إضافة إلى الشاشة الرئيسية</Chip></Step>
               <Step n={4}>اضغط <Chip>إضافة</Chip> في الأعلى.</Step>
@@ -103,7 +103,7 @@ export function InstallAppButton({ className, iconOnly }: { className?: string; 
         ) : (
           <div className="space-y-4">
             <ol className="space-y-3.5">
-              <Step n={1}>{e.android ? <>اضغط على <Chip><EllipsisVertical className="size-4 text-navy" /> القائمة</Chip> في أعلى المتصفح.</> : <>افتح قائمة المتصفح (النقاط الثلاث أو أيقونة التثبيت في شريط العنوان).</>}</Step>
+              <Step n={1}>{e.android ? <>اضغط على <Chip><EllipsisVertical className="size-4 text-navy" /> القائمة</Chip> في أعلى المتصفح.</> : <>افتح قائمة المتصفح — النقاط الثلاث أو أيقونة التثبيت في شريط العنوان.</>}</Step>
               <Step n={2}>اختر <Chip>تثبيت التطبيق</Chip> أو <Chip>إضافة إلى الشاشة الرئيسية</Chip></Step>
               <Step n={3}>أكّد بالضغط على «تثبيت».</Step>
             </ol>

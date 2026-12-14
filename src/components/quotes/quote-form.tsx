@@ -30,7 +30,7 @@ export function QuoteForm({
         <h3 className="mb-3 text-base font-semibold">{mode === "invoice" ? "لمن هذه الفاتورة؟" : "لمن هذا العرض؟"}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="العميل" className="sm:col-span-2">
-            <ClientPicker name="client_id" clients={clients} value={client} onChange={setClient} emptyLabel="— ليس عميلاً مسجلاً (اكتب اسمه فقط) —" />
+            <ClientPicker name="client_id" clients={clients} value={client} onChange={setClient} emptyLabel="— ليس عميلاً مسجلاً · اكتب اسمه فقط —" />
           </Field>
           {!client && (
             <>
@@ -38,7 +38,7 @@ export function QuoteForm({
               <Field label="الهاتف"><Input name="client_phone" defaultValue={initial.client_phone ?? ""} dir="ltr" className="text-start" inputMode="tel" /></Field>
             </>
           )}
-          {mode === "invoice" && <Field label="رقم الفاتورة (اختياري)" hint="اتركه فارغاً لرقم تلقائي"><Input name="invoice_no" inputMode="numeric" pattern="[0-9]*" maxLength={9} placeholder="مثال: 11120" dir="ltr" className="text-start" /></Field>}
+          {mode === "invoice" && <Field label="رقم الفاتورة · اختياري" hint="اتركه فارغاً لرقم تلقائي"><Input name="invoice_no" inputMode="numeric" pattern="[0-9]*" maxLength={9} placeholder="مثال: 11120" dir="ltr" className="text-start" /></Field>}
           {mode === "quote" && <Field label="صالح حتى"><DateField name="valid_until" defaultValue={defaultValid} /></Field>}
           <Field label={mode === "invoice" ? "لغة الفاتورة عند الطباعة" : "لغة العرض عند الطباعة"}>
             <Select name="lang" defaultValue={initial.lang === "en" ? "en" : "ar"}>
@@ -53,7 +53,7 @@ export function QuoteForm({
         <p className="mb-3 text-sm text-ink-3">اختر الخدمة من القائمة فتمتلئ أسعارها، أو أضف بنداً يدوياً.</p>
         <ItemsEditor services={services} initial={initialItems} onTotals={setTotals} />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="خصم (اختياري)"><Input name="discount" type="number" min="0" step="0.01" placeholder="0" value={disc} onChange={(e) => setDisc(e.target.value)} dir="ltr" className="text-start" inputMode="decimal" /></Field>
+          <Field label="خصم · اختياري"><Input name="discount" type="number" min="0" step="0.01" placeholder="0" value={disc} onChange={(e) => setDisc(e.target.value)} dir="ltr" className="text-start" inputMode="decimal" /></Field>
           <div className="flex items-end"><div className="flex w-full items-center justify-between rounded-ctl bg-navy-soft px-4 py-2.5"><span className="text-[15px] font-medium text-navy">{mode === "invoice" ? "إجمالي الفاتورة" : "إجمالي العرض"}</span><span className="text-xl font-bold text-navy num">{money(Math.max(0, totals.total - Number(disc || 0)))}</span></div></div>
         </div>
       </section>

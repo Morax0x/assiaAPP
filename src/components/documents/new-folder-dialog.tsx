@@ -41,8 +41,8 @@ export function NewFolderDialog({ clientId, parentPath, canAddEmployee, canCreat
           {canAddEmployee && canCreateClient && (
             <Field label="نوع المجلد">
               <Select value={as} onChange={(e) => setAs(e.target.value as "folder" | "employee")}>
-                <option value="folder">مجلد عادي (مثل: عقود، فواتير)</option>
-                <option value="employee">موظف (له ملف ومستندات خاصة)</option>
+                <option value="folder">مجلد عادي — مثل: عقود، فواتير</option>
+                <option value="employee">موظف — له ملف ومستندات خاصة</option>
               </Select>
             </Field>
           )}

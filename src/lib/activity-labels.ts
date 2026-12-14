@@ -50,7 +50,7 @@ export function describe(a: AuditRow, names: Map<string, string>): string {
     return changed.length ? `${who} · ${changed.map((k) => FIELD[k]).join("، ")}` : who || "الصورة الشخصية";
   }
   const label = (d.ref_no ?? d.title ?? d.name ?? d.full_name ?? d.description ?? d.text ?? "") as string;
-  if (a.entity === "ledger_entries" && d.amount) return `${d.kind}: ${d.amount}${d.voided_at && a.action === "update" ? " (إلغاء)" : ""}`;
+  if (a.entity === "ledger_entries" && d.amount) return `${d.kind}: ${d.amount}${d.voided_at && a.action === "update" ? " · إلغاء" : ""}`;
   if (a.entity === "transactions" && a.action === "update" && n && o && n.status !== o.status) return `${label}: ${o.status} ← ${n.status}`;
   return String(label);
 }

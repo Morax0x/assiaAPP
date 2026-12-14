@@ -56,7 +56,7 @@ export function ImportDialog() {
           due_date: dateStr(pick(r, "due_date")),
         }))
         .filter((r) => r.client || r.title);
-      if (!parsed.length) return toast.error("لم أجد صفوفاً صالحة. تأكد من أسماء الأعمدة (حمّل النموذج).");
+      if (!parsed.length) return toast.error("لم أجد صفوفاً صالحة. تأكد من أسماء الأعمدة · حمّل النموذج.");
       setRows(parsed); setFileName(f.name);
     } catch { toast.error("تعذر قراءة الملف"); }
   }

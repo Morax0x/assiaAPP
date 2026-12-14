@@ -56,7 +56,7 @@ export function ExpenseDialog({ accounts, categories, defaultOpen }: { accounts:
         <div className="sm:col-span-2">
           <label className="flex cursor-pointer items-center gap-2 rounded-ctl border border-dashed border-line-strong bg-bg px-3 py-3 text-sm text-ink-2">
             <Paperclip className="size-4" strokeWidth={1.75} />
-            {uploading ? "جارٍ الرفع..." : path ? "تم إرفاق صورة الفاتورة (اضغط للتغيير)" : "إرفاق صورة الفاتورة / تصوير بالكاميرا"}
+            {uploading ? "جارٍ الرفع..." : path ? "تم إرفاق صورة الفاتورة · اضغط للتغيير" : "إرفاق صورة الفاتورة / تصوير بالكاميرا"}
             <input type="file" accept="image/*,application/pdf" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f).then(() => router.refresh()); }} />
           </label>
         </div>
@@ -106,7 +106,7 @@ export function TransferDialog({ accounts }: { accounts: Acc[] }) {
         <Field label="إلى"><Select name="to" defaultValue={accounts[1]?.id ?? accounts[0]?.id}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>
         <Field label="المبلغ"><Input name="amount" type="number" step="0.01" min="0.01" required dir="ltr" className="text-start" /></Field>
         <Field label="تاريخ العملية"><DateField name="occurred_at" defaultValue={new Date().toISOString().slice(0, 10)} max={new Date().toISOString().slice(0, 10)} /></Field>
-        <Field label="رقم العملية / الإيصال (اختياري)"><Input name="reference_no" dir="ltr" className="text-start" /></Field>
+        <Field label="رقم العملية / الإيصال · اختياري"><Input name="reference_no" dir="ltr" className="text-start" /></Field>
         <Field label="ملاحظة"><Input name="note" placeholder="إيداع / سحب" /></Field>
       </div>
     </ActionDialog>
@@ -142,7 +142,7 @@ export function ReconcileDialog({ accounts }: { accounts: Acc[] }) {
 export function BalancesDialog({ accounts }: { accounts: Acc[] }) {
   const [vals, setVals] = React.useState<Record<string, string>>({});
   return (
-    <ActionDialog title="تعديل الرصيد" description="اكتب المبلغ الفعلي لكل حساب (كاش، بطاقة...). يُسجَّل الفرق كحركة تسوية ويبقى في السجل." submitLabel="حفظ الأرصدة" action={setBalances} trigger={<><PencilLine /> تعديل الرصيد</>}>
+    <ActionDialog title="تعديل الرصيد" description="اكتب المبلغ الفعلي لكل حساب · كاش، بطاقة.... يُسجَّل الفرق كحركة تسوية ويبقى في السجل." submitLabel="حفظ الأرصدة" action={setBalances} trigger={<><PencilLine /> تعديل الرصيد</>}>
       <div className="space-y-3">
         {accounts.map((a) => {
           const v = vals[a.id] ?? "";
@@ -154,7 +154,7 @@ export function BalancesDialog({ accounts }: { accounts: Acc[] }) {
             </Field>
           );
         })}
-        <Field label="ملاحظة (اختياري)"><Input name="note" /></Field>
+        <Field label="ملاحظة · اختياري"><Input name="note" /></Field>
       </div>
     </ActionDialog>
   );

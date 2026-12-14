@@ -46,7 +46,7 @@ export function ConvertToClientDialog({
             </Select>
           </Field>
           {kind !== "company" && companies.length > 0 && (
-            <Field label="يتبع شركة (اختياري)" hint="مثلاً موظف داخل ملف شركة">
+            <Field label="يتبع شركة · اختياري" hint="مثلاً موظف داخل ملف شركة">
               <Select value={parent} onChange={(e) => setParent(e.target.value)}>
                 <option value="">لا يتبع شركة</option>
                 {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

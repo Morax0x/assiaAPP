@@ -90,7 +90,7 @@ export function ShareDialog({
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-ink-3">انسخ الرابط الآن، لن يظهر مرة أخرى (يمكنك إلغاؤه من الإعدادات).</p>
+            <p className="text-xs text-ink-3">انسخ الرابط الآن، لن يظهر مرة أخرى — يمكنك إلغاؤه من الإعدادات.</p>
             <Input readOnly value={url} dir="ltr" className="text-start text-xs" onFocus={(e) => e.currentTarget.select()} />
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={copy}>{copied ? <Check /> : <Copy />} {copied ? "تم النسخ" : "نسخ"}</Button>

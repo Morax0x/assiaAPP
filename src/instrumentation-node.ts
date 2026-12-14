@@ -1,4 +1,5 @@
 import { runAlertsJob } from "@/lib/alerts-job";
+import { runRemindersJob } from "@/lib/reminders-job";
 
 /** Runs the alerts job inside the server process (works on Railway without a separate cron service). */
 export function startAlertsScheduler() {
@@ -15,4 +16,11 @@ export function startAlertsScheduler() {
   };
   setTimeout(tick, 30_000);
   setInterval(tick, 3 * 60 * 60 * 1000);
+
+  // personal reminders are checked every minute so a reminder with a time arrives on time
+  const reminderTick = async () => {
+    try { await runRemindersJob(); } catch (e) { console.error("[reminders-job]", e); }
+  };
+  setTimeout(reminderTick, 45_000);
+  setInterval(reminderTick, 60_000);
 }

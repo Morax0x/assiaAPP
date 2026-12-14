@@ -69,7 +69,7 @@ export function SecurityButtons({ id, name, viaEmail }: { id: string; name: stri
         {viaEmail && (
           <SecretButton
             title={`كلمة مرور جديدة: ${name}`}
-            intro="ستُنشأ كلمة مرور جديدة يدخل بها من صفحة تسجيل الدخول (بالبريد)، وتحلّ محل القديمة فوراً."
+            intro="ستُنشأ كلمة مرور جديدة يدخل بها من صفحة تسجيل الدخول · بالبريد، وتحلّ محل القديمة فوراً."
             trigger={<><KeyRound /> توليد كلمة مرور جديدة</>}
             action={() => generateUserPassword(id)}
           />
@@ -77,7 +77,7 @@ export function SecurityButtons({ id, name, viaEmail }: { id: string; name: stri
       </div>
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         <ConfirmButton variant="ghost" title={`إعادة رمز ${name}`} message="سيختار رمزاً بنفسه في المرة القادمة التي يدخل فيها من رابط المكتب." action={() => resetPin(id)} confirmLabel="إعادة الرمز"><KeyRound /> يختار رمزه بنفسه</ConfirmButton>
-        <ConfirmButton variant="ghost" title={`إنهاء جلسات ${name}`} message="سيُسجَّل خروجه من كل أجهزته (مثلاً عند ضياع الجوال). يدخل من جديد بالرابط والرمز." action={() => revokeSessions(id)} confirmLabel="إنهاء الجلسات"><LogOut /> ضاع جواله: إنهاء كل الجلسات</ConfirmButton>
+        <ConfirmButton variant="ghost" title={`إنهاء جلسات ${name}`} message="سيُسجَّل خروجه من كل أجهزته — مثلاً عند ضياع الجوال. يدخل من جديد بالرابط والرمز." action={() => revokeSessions(id)} confirmLabel="إنهاء الجلسات"><LogOut /> ضاع جواله: إنهاء كل الجلسات</ConfirmButton>
         {viaEmail && (
           <ActionDialog title={`تحديد كلمة مرور: ${name}`} trigger={<><KeyRound /> أكتب كلمة مرور بنفسي</>} triggerProps={{ variant: "ghost" }} action={setUserPassword.bind(null, id)} submitLabel="تغيير">
             <Field label="كلمة المرور الجديدة" hint="8 أحرف على الأقل"><Input name="password" type="text" required minLength={8} dir="ltr" className="text-start" autoComplete="off" /></Field>
@@ -93,11 +93,11 @@ export function DeleteUserButton({ id, name }: { id: string; name: string }) {
   return (
     <ConfirmButton
       variant="danger" className="w-full" title={`حذف ${name}`}
-      message="سيُحذف المستخدم نهائياً. وإن كان له سجلات (معاملات أو دفعات) فيُؤرشف بدل الحذف حتى يبقى التاريخ سليماً، ويمكنك استرجاعه لاحقاً."
+      message="سيُحذف المستخدم نهائياً. وإن كان له سجلات — معاملات أو دفعات فيُؤرشف بدل الحذف حتى يبقى التاريخ سليماً، ويمكنك استرجاعه لاحقاً."
       action={async () => {
         const r = await deleteUser(id);
         if (!r.ok) return r;
-        toast.message(r.data?.archived ? "لديه سجلات، لذلك تمت أرشفته (يمكن استرجاعه)" : "تم حذف المستخدم");
+        toast.message(r.data?.archived ? "لديه سجلات، لذلك تمت أرشفته · يمكن استرجاعه" : "تم حذف المستخدم");
         router.push("/settings/users");
         return r;
       }}

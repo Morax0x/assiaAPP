@@ -117,7 +117,7 @@ export async function enterWithPin(token: string, userId: string, pin: string, p
       const attempts = (row.attempts ?? 0) + 1;
       await logActivity(userId, "login_failed", "session", { label: attempts >= MAX_TRIES ? "رمز خاطئ — أُوقفت المحاولات مؤقتاً" : "رمز خاطئ" });
       await admin.from("user_pins").update({ attempts, locked_until: attempts >= MAX_TRIES ? new Date(Date.now() + LOCK_MIN * 60_000).toISOString() : null }).eq("user_id", userId);
-      return { error: attempts >= MAX_TRIES ? "رمز خاطئ عدة مرات. تم إيقاف المحاولات مؤقتاً." : `الرمز غير صحيح (تبقّى ${MAX_TRIES - attempts} محاولات)` };
+      return { error: attempts >= MAX_TRIES ? "رمز خاطئ عدة مرات. تم إيقاف المحاولات مؤقتاً." : `الرمز غير صحيح — تبقّى ${MAX_TRIES - attempts} محاولات` };
     } else {
       // right code: reset the counter and remember its length (older codes had none recorded)
       if (row.attempts || row.pin_len == null) await admin.from("user_pins").update({ attempts: 0, locked_until: null, pin_len: pin.trim().length }).eq("user_id", userId);

@@ -44,7 +44,7 @@ export function ClientPicker({
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="flex h-11 w-full items-center justify-between gap-2 rounded-ctl border border-line-strong bg-surface px-3 text-start text-[15px]"
       >
-        <span className={cn("truncate", !selected && !newName && "text-ink-3")} dir="auto">{selected ? selected.name : newName ? `${newName} (عميل جديد)` : emptyLabel ?? "اختر العميل"}</span>
+        <span className={cn("truncate", !selected && !newName && "text-ink-3")} dir="auto">{selected ? selected.name : newName ? `${newName} · عميل جديد` : emptyLabel ?? "اختر العميل"}</span>
         <ChevronDown className="size-4 shrink-0 text-ink-3" />
       </button>
       {open && (

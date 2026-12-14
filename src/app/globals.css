@@ -88,6 +88,11 @@
 
 /* ---------- Text size (for comfortable reading) ---------- */
 html { font-size: 16px; }
+html[data-font="cairo"] { --font-sans: var(--font-cairo), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
+html[data-font="tajawal"] { --font-sans: var(--font-tajawal), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
+html[data-font="almarai"] { --font-sans: var(--font-almarai), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
+html[data-font="readex"] { --font-sans: var(--font-readex), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
+html[data-font="kufi"] { --font-sans: var(--font-kufi), "Dirham-Sans", ui-sans-serif, system-ui, sans-serif; }
 html[data-fs="sm"] { font-size: 14.5px; }
 html[data-fs="md"] { font-size: 16px; }
 html[data-fs="lg"] { font-size: 18.5px; }
@@ -248,9 +253,14 @@ table tbody tr { transition: background-color 120ms; }
   width: clamp(10rem, 17vw, 14rem); height: auto; opacity: 0.09; filter: brightness(0) invert(1);
   -webkit-mask-image: linear-gradient(to top, #000 40%, transparent 100%);
   mask-image: linear-gradient(to top, #000 40%, transparent 100%);
-  animation: mark-in 1200ms cubic-bezier(0.16, 1, 0.3, 1) 350ms backwards;
+  animation: mark-rise 1700ms cubic-bezier(0.22, 1, 0.36, 1) 450ms backwards;
 }
-@keyframes mark-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 0.09; transform: none; } }
+/* the logo is revealed by a diagonal wipe from the bottom corner up to the arrow tip, like the arrow climbing */
+@keyframes mark-rise {
+  from { clip-path: polygon(0 100%, 0 100%, 0 100%); opacity: 0; transform: translate(-16px, 22px); }
+  25% { opacity: 0.09; }
+  to { clip-path: polygon(0 100%, 230% 100%, 0 -130%); opacity: 0.09; transform: none; }
+}
 .hero::after {
   content: ""; position: absolute; inset-inline: 0; top: 0; height: 1px; z-index: -1;
   background: linear-gradient(90deg, transparent, rgba(241, 90, 39, 0.9), transparent);

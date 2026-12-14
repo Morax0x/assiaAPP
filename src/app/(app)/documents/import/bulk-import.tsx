@@ -210,7 +210,7 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
         <CardHeader title="1) إلى أين تذهب الملفات؟" />
         <div className="space-y-3 p-4">
           <div className="grid gap-2 sm:grid-cols-3">
-            {([["kinds", "ترتيبي الحالي (أفراد / شركات / كفلاء)", "اختر مجلد الأرشيف الذي فيه أفراد وشركات وكفلاء، أو أحدها فقط. تُنشأ الملفات والمجلدات بنفس الأسماء والترتيب، وموظفو الشركة من مجلد «الموظفين»."], ["one", "كل الملفات لعميل واحد", "مثل: كل أوراق شركة معينة. تبقى مجلداتها الداخلية كما هي."], ["per", "كل مجلد في المستوى الأول = عميل", "مجلد رئيسي فيه مجلد لكل عميل أو شركة. تُنشأ ملفاتهم تلقائياً بأسماء المجلدات."]] as const).map(([k, t, d]) => (
+            {([["kinds", "ترتيبي الحالي — أفراد / شركات / كفلاء", "اختر مجلد الأرشيف الذي فيه أفراد وشركات وكفلاء، أو أحدها فقط. تُنشأ الملفات والمجلدات بنفس الأسماء والترتيب، وموظفو الشركة من مجلد «الموظفين»."], ["one", "كل الملفات لعميل واحد", "مثل: كل أوراق شركة معينة. تبقى مجلداتها الداخلية كما هي."], ["per", "كل مجلد في المستوى الأول = عميل", "مجلد رئيسي فيه مجلد لكل عميل أو شركة. تُنشأ ملفاتهم تلقائياً بأسماء المجلدات."]] as const).map(([k, t, d]) => (
               <button key={k} type="button" onClick={() => setMode(k)} className={`rounded-card border p-3 text-start ${mode === k ? "border-navy bg-navy-soft" : "border-line hover:bg-bg"}`}>
                 <div className="text-[15px] font-semibold">{t}</div><div className="mt-1 text-sm text-ink-3">{d}</div>
               </button>
@@ -218,12 +218,12 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
           </div>
           {mode === "kinds" ? (
             <p className="rounded-card bg-bg p-3 text-sm leading-7 text-ink-2">
-              البنية المتوقعة: <b>أفراد ‹ اسم العميل ‹ (مجلدات) ‹ ملفات</b> و<b>شركات ‹ اسم الشركة ‹ الموظفين ‹ اسم الموظف ‹ ملفات</b> و<b>كفلاء ‹ اسم الكفيل ‹ ملفات</b>. ارفع كل مجلد رئيسي على حدة أو الأرشيف كله مرة واحدة.
+              البنية المتوقعة: <b>أفراد ‹ اسم العميل ‹ · مجلدات ‹ ملفات</b> و<b>شركات ‹ اسم الشركة ‹ الموظفين ‹ اسم الموظف ‹ ملفات</b> و<b>كفلاء ‹ اسم الكفيل ‹ ملفات</b>. ارفع كل مجلد رئيسي على حدة أو الأرشيف كله مرة واحدة.
             </p>
           ) : mode === "one" ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="العميل / الشركة">
-                <ClientPicker clients={clients} value={clientId} onChange={setClientId} emptyLabel="＋ إنشاء ملف جديد (اكتب اسمه)" />
+                <ClientPicker clients={clients} value={clientId} onChange={setClientId} emptyLabel="＋ إنشاء ملف جديد · اكتب اسمه" />
               </Field>
               {!clientId && (
                 <>
@@ -254,7 +254,7 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
               <b className="num">{usable.length}</b> ملف جاهز ({totalMB.toFixed(1)} ميغابايت)
               {mode !== "one" && <> · <b className="num">{perClients.length}</b> ملف عميل{employeeCount > 0 && <> و<b className="num">{employeeCount}</b> موظف</>}: {perClients.slice(0, 4).map((k) => k.split("|")[1]).join("، ")}{perClients.length > 4 ? "…" : ""}</>}
               {items.some((i) => i.status === "skip") && <div className="text-warn">{items.filter((i) => i.status === "skip").length} ملف فارغ أو أكبر من 25 ميغابايت سيُتخطى</div>}
-              {skippedNoClient > 0 && <div className="text-warn">{skippedNoClient} ملف خارج مجلد عميل (أو خارج أفراد/شركات/كفلاء) سيُتخطى</div>}
+              {skippedNoClient > 0 && <div className="text-warn">{skippedNoClient} ملف خارج مجلد عميل — أو خارج أفراد/شركات/كفلاء سيُتخطى</div>}
             </div>
           )}
         </div>
@@ -263,14 +263,14 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
       <Card>
         <CardHeader title="3) التصنيف والنوع" />
         <div className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="التصنيف / المكان (يُوضع على كل الملفات)" hint="مثال: فرع عجمان، أرشيف 2024، العملاء القدامى. تستطيع الفلترة به لاحقاً.">
+          <Field label="التصنيف / المكان — يُوضع على كل الملفات" hint="مثال: فرع عجمان، أرشيف 2024، العملاء القدامى. تستطيع الفلترة به لاحقاً.">
             <Input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={80} placeholder="اختياري" />
           </Field>
           <Field label="نوع المستندات">
             <Select value={typeId} onChange={(e) => setTypeId(e.target.value)}>
-              <option value={AUTO}>تلقائي (من اسم الملف أو المجلد، وإلا «أخرى»)</option>
+              <option value={AUTO}>تلقائي — من اسم الملف أو المجلد، وإلا «أخرى»</option>
               {types.map((t) => <option key={t.id} value={t.id}>{t.name} للجميع</option>)}
-              <option value={CUSTOM_TYPE}>＋ نوع آخر (أكتب اسمه)</option>
+              <option value={CUSTOM_TYPE}>＋ نوع آخر · أكتب اسمه</option>
             </Select>
           </Field>
           {typeId === CUSTOM_TYPE && <Field label="اسم النوع الجديد"><Input value={customType} onChange={(e) => setCustomType(e.target.value)} maxLength={60} /></Field>}
@@ -282,7 +282,7 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
           <CardHeader title="مراجعة قبل الإنشاء" />
           <div className="space-y-3 p-4 text-[15px] leading-7">
             <p>
-              سيُنشأ <b className="num">{newClients.length}</b> ملف عميل جديد{employeeCount > 0 && <> و<b className="num">{employeeCount}</b> موظف داخل الشركات</>}، والباقي ({perClients.length - newClients.length}) موجود وتُضاف إليه الملفات.
+              سيُنشأ <b className="num">{newClients.length}</b> ملف عميل جديد{employeeCount > 0 && <> و<b className="num">{employeeCount}</b> موظف داخل الشركات</>}، والباقي · {perClients.length - newClients.length} موجود وتُضاف إليه الملفات.
             </p>
             {newClients.length > 0 && (
               <ul className="max-h-48 list-disc space-y-0.5 overflow-y-auto rounded-card bg-bg p-3 ps-8 text-sm">
@@ -290,7 +290,7 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
                 {newClients.length > 60 && <li>… و{newClients.length - 60} آخر</li>}
               </ul>
             )}
-            <p className="text-sm text-ink-3">إن كانت بعض هذه الأسماء مجلدات فرعية (طباعة، مرفقات…) وليست عملاء، فاختر الوضع «كل الملفات لعميل واحد» وحدد العميل بالبحث، أو ارفع المجلد الرئيسي (أفراد / شركات / كفلاء) فقط.</p>
+            <p className="text-sm text-ink-3">إن كانت بعض هذه الأسماء مجلدات فرعية · طباعة، مرفقات… وليست عملاء، فاختر الوضع «كل الملفات لعميل واحد» وحدد العميل بالبحث، أو ارفع المجلد الرئيسي — أفراد / شركات / كفلاء فقط.</p>
             <label className="flex items-center gap-2"><input type="checkbox" checked={confirmNew} onChange={(e) => setConfirmNew(e.target.checked)} className="size-5 accent-navy" /> نعم، هذه كلها عملاء حقيقيون أنشئها</label>
           </div>
         </Card>
@@ -308,11 +308,11 @@ export function BulkImport({ clients, types }: { clients: ClientOpt[]; types: Ty
             </div>
             <div className="flex flex-wrap gap-2">
               {!running && !done && <Button size="lg" variant="accent" disabled={!ready} onClick={() => run(false)}><Upload /> ابدأ رفع {usable.length} ملف</Button>}
-              {!running && errCount > 0 && <Button variant="outline" onClick={() => run(true)}><RotateCcw /> إعادة محاولة الفاشلة ({errCount})</Button>}
+              {!running && errCount > 0 && <Button variant="outline" onClick={() => run(true)}><RotateCcw /> إعادة محاولة الفاشلة · {errCount}</Button>}
               {done && errCount === 0 && <Button asChild size="lg"><Link href="/documents">تم. اذهب إلى المستندات</Link></Button>}
               {running && <span className="flex items-center gap-2 text-sm text-ink-3"><Loader2 className="size-4 animate-spin" /> لا تغلق الصفحة حتى ينتهي الرفع</span>}
             </div>
-            {!ready && !running && !done && <p className="text-sm text-warn">{needConfirm && !confirmNew ? "أكّد مراجعة العملاء الجدد أعلاه ليبدأ الرفع." : "أكمل الخطوة 1 (العميل) ليبدأ الرفع."}</p>}
+            {!ready && !running && !done && <p className="text-sm text-warn">{needConfirm && !confirmNew ? "أكّد مراجعة العملاء الجدد أعلاه ليبدأ الرفع." : "أكمل الخطوة 1 · العميل ليبدأ الرفع."}</p>}
             <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-card border border-line text-sm">
               {plan.slice(0, 300).map((p, i) => (
                 <li key={i} className="flex items-center gap-2 px-3 py-2">

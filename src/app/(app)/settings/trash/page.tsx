@@ -28,7 +28,7 @@ export default async function TrashPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-sm text-ink-3">يُمسح المستند وملف العميل المحذوف تلقائياً من السلة بعد 30 يوماً (ومعه ملفه المخزن)، أو تمسحه أنت بنفسك بعد التأكيد. استرجاع ملف عميل يُرجع معه موظفيه ومستنداته، والمعاملات وحركاتها المالية لا تُمسح أبداً.</p>
+        <p className="min-w-0 flex-1 text-sm text-ink-3">يُمسح المستند وملف العميل المحذوف تلقائياً من السلة بعد 30 يوماً — ومعه ملفه المخزن، أو تمسحه أنت بنفسك بعد التأكيد. استرجاع ملف عميل يُرجع معه موظفيه ومستنداته، والمعاملات وحركاتها المالية لا تُمسح أبداً.</p>
         {total > 0 && (p.has("docs.delete") || p.has("clients.delete")) && <EmptyTrashButton />}
       </div>
       {total === 0 ? (

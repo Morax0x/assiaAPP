@@ -90,7 +90,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
                 <ActionForm action={saveUserProfile.bind(null, id)} resetOnSuccess={false}>
                   <div className="space-y-3">
                     <Field label="الاسم"><Input name="full_name" defaultValue={u.full_name} required /></Field>
-                    <Field label="المسمى (نص حر)"><Input name="job_title" defaultValue={u.job_title ?? ""} placeholder="مثال: محاسب" /></Field>
+                    <Field label="المسمى · نص حر"><Input name="job_title" defaultValue={u.job_title ?? ""} placeholder="مثال: محاسب" /></Field>
                     <Field label="الهاتف"><Input name="phone" defaultValue={u.phone ?? ""} dir="ltr" className="text-start" inputMode="tel" /></Field>
                     {!isOwnerAccount && (
                       <Field label="الحالة" hint="الموقوف لا يستطيع الدخول، وتبقى بياناته كما هي">
@@ -99,7 +99,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
                         </Select>
                       </Field>
                     )}
-                    <Field label="ملاحظاتك عنه (لا يراها أحد غيرك)"><Textarea name="notes" defaultValue={u.notes ?? ""} /></Field>
+                    <Field label="ملاحظاتك عنه — لا يراها أحد غيرك"><Textarea name="notes" defaultValue={u.notes ?? ""} /></Field>
                   </div>
                 </ActionForm>
               ) : <p className="text-sm text-ink-3">لا تملك صلاحية تعديل حساب المالك.</p>}

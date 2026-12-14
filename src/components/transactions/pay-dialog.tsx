@@ -12,10 +12,10 @@ type Acc = { id: string; name: string; kind: string; is_external?: boolean };
 
 const REF_LABEL: Record<string, string> = {
   bank_transfer: "رقم الحوالة / المرجع البنكي",
-  bank_card: "رقم العملية (اختياري)",
+  bank_card: "رقم العملية · اختياري",
   cheque: "رقم الشيك",
-  tamara: "رقم الطلب في تمارا (اختياري)",
-  cash: "رقم الإيصال الورقي (اختياري)",
+  tamara: "رقم الطلب في تمارا · اختياري",
+  cash: "رقم الإيصال الورقي · اختياري",
 };
 
 /** Dialog to record money received from a client, or a government fee paid out. */
@@ -58,17 +58,17 @@ export function PayDialog({
         </Field>
         <Field label="دخل في أي حساب؟">
           <Select name="account_id" value={acc} onChange={(e) => { setAcc(e.target.value); setMethod(accounts.find((a) => a.id === e.target.value)?.kind === "bank" ? "bank_card" : "cash"); }} required>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " (خارج المكتب)" : ""}</option>)}
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " · خارج المكتب" : ""}</option>)}
           </Select>
         </Field>
         <Field label={REF_LABEL[method] ?? "رقم المرجع"} hint={method === "bank_transfer" ? "الرقم الموجود في إشعار الحوالة" : undefined}>
           <Input name="reference_no" dir="ltr" className="text-start" defaultValue={initial?.reference_no ?? ""} required={method === "bank_transfer" || method === "cheque"} />
         </Field>
         {payer && needsRef && (
-          <Field label="اسم المحوِّل / الدافع (اختياري)"><Input name="paid_by" defaultValue={initial?.paid_by ?? ""} /></Field>
+          <Field label="اسم المحوِّل / الدافع · اختياري"><Input name="paid_by" defaultValue={initial?.paid_by ?? ""} /></Field>
         )}
         <Field label="ملاحظة" className="sm:col-span-2"><Input name="note" defaultValue={initial?.note ?? ""} /></Field>
-        {!initial && <div className="sm:col-span-2"><ReceiptAttach label="إرفاق صورة الإيصال أو إشعار الحوالة (اختياري)" /></div>}
+        {!initial && <div className="sm:col-span-2"><ReceiptAttach label="إرفاق صورة الإيصال أو إشعار الحوالة · اختياري" /></div>}
       </div>
     </ActionDialog>
   );

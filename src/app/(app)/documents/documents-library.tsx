@@ -295,7 +295,7 @@ export function DocumentsLibrary({
     const movable = canConvert && c && !c.parent_id;
     return [
       { label: "فتح", icon: <FolderOpen />, onSelect: open },
-      { label: "فتح الملف الكامل (المعاملات والفواتير)", icon: <ExternalLink />, onSelect: () => router.push(`/clients/${id}`) },
+      { label: "فتح الملف الكامل — المعاملات والفواتير", icon: <ExternalLink />, onSelect: () => router.push(`/clients/${id}`) },
       ...(movable ? [sep, ...moveKinds(KINDS.filter((k) => k.key !== c.kind), async (k) => {
         const r = await setClientsKind([id], k as "individual" | "company" | "sponsor");
         if (!r.ok) return void toast.error(r.error);
@@ -387,7 +387,7 @@ export function DocumentsLibrary({
       const areaMenu: MenuItem[] = [
         ...(canWrite ? [{ label: "مجلد جديد", icon: <FolderPlus />, onSelect: () => setNewFolderOpen(true) }, { label: "رفع مستند هنا", icon: <Upload />, onSelect: () => router.push(`/documents/new?client=${client.id}${prefix ? `&folder=${encodeURIComponent(prefix)}` : ""}`) }] : []),
         ...(canWrite ? [{ label: "رفع مجلد كامل", icon: <FolderPlus />, onSelect: () => router.push("/documents/import") }] : []),
-        ...(canWrite && canMove ? [sep, { label: clipCount ? `لصق (${clipCount})` : "لصق", icon: <ClipboardPaste />, disabled: !clip, onSelect: () => pasteHere(client.id, prefix) }] : []),
+        ...(canWrite && canMove ? [sep, { label: clipCount ? `لصق · ${clipCount}` : "لصق", icon: <ClipboardPaste />, disabled: !clip, onSelect: () => pasteHere(client.id, prefix) }] : []),
         ...(files.length > 0 && (canDelete || canMove || canConvert) ? [{ label: "تحديد كل المستندات هنا", icon: <MousePointerClick />, onSelect: () => { setSelecting(true); setPickedDocs(new Set(files.map((x) => x.id))); } }] : []),
         sep,
         { label: view === "cards" ? "العرض: بطاقات ✓" : "العرض: بطاقات", icon: <LayoutGrid />, onSelect: () => chooseView("cards") },
@@ -419,7 +419,7 @@ export function DocumentsLibrary({
           ) : emps.length === 0 && sub.size === 0 ? (
             <Card><Empty icon={<FolderOpen />} title="هذا المجلد فارغ" /></Card>
           ) : null}
-          {!prefix && !lockClientId && <Link href={`/clients/${client.id}`} className="inline-block text-sm text-navy hover:underline">فتح ملف «{client.name}» الكامل (المعاملات والفواتير)</Link>}
+          {!prefix && !lockClientId && <Link href={`/clients/${client.id}`} className="inline-block text-sm text-navy hover:underline">فتح ملف «{client.name}» الكامل — المعاملات والفواتير</Link>}
         </div>
       );
     }
@@ -541,7 +541,7 @@ export function DocumentsLibrary({
                 <ConfirmButton
                   size="sm" variant="danger"
                   title="حذف المستندات المحددة" confirmLabel="احذف"
-                  message={`سيُحذف ${allPicked.size} مستند${pickedFolders.size ? ` (منها محتويات ${pickedFolders.size} مجلد)` : ""}. تبقى ملفات العملاء، وتجد المستندات في سلة المحذوفات.`}
+                  message={`سيُحذف ${allPicked.size} مستند${pickedFolders.size ? ` — منها محتويات ${pickedFolders.size} مجلد` : ""}. تبقى ملفات العملاء، وتجد المستندات في سلة المحذوفات.`}
                   action={async () => {
                     const r = allPicked.size ? await deleteDocuments([...allPicked]) : { ok: true as const, data: { deleted: 0 } };
                     if (!r.ok) return r;
@@ -581,7 +581,7 @@ export function DocumentsLibrary({
                 <ConfirmButton
                   size="sm" variant="danger"
                   title="حذف المجلدات نفسها" confirmLabel="احذف المجلدات"
-                  message={`ستُحذف ${pickedClients.size} مجلد (ملف عميل) مع كل ما فيها. أي ملف عميل عليه معاملات أو عروض أسعار يبقى ولا يُحذف، وسأخبرك بأسمائها. يمكن استرجاع المحذوف من سلة المحذوفات.`}
+                  message={`ستُحذف ${pickedClients.size} مجلد · ملف عميل مع كل ما فيها. أي ملف عميل عليه معاملات أو عروض أسعار يبقى ولا يُحذف، وسأخبرك بأسمائها. يمكن استرجاع المحذوف من سلة المحذوفات.`}
                   action={async () => {
                     const r = await deleteClientFolders([...pickedClients]);
                     if (!r.ok) return r;
@@ -648,7 +648,7 @@ export function DocumentsLibrary({
           </Card>
         ) : (
           <div className="space-y-2">
-            <div className="text-xs text-ink-3"><b className="num">{folderHits.length}</b> مجلد <button type="button" className="text-navy hover:underline" onClick={() => setWide(true)}>(بحث موسع في أسماء المستندات)</button></div>
+            <div className="text-xs text-ink-3"><b className="num">{folderHits.length}</b> مجلد <button type="button" className="text-navy hover:underline" onClick={() => setWide(true)}> — بحث موسع في أسماء المستندات</button></div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {folderHits.map((h) => (
                 <FolderTile key={h.key} icon={h.folder ? Folder : Users} name={h.name} hint={h.hint} count={h.count} onClick={() => { setLoc(h.loc); setQ(""); }} />
@@ -680,7 +680,7 @@ export function DocumentsLibrary({
             </nav>
           )}
           {client && (canWrite || canOpen) && (
-            <p className="text-xs text-ink-3">اضغط بزر الماوس الأيمن على أي مجلد أو مستند أو مكان فارغ لعرض الخيارات (على الجوال: اضغط مطولاً).</p>
+            <p className="text-xs text-ink-3">اضغط بزر الماوس الأيمن على أي مجلد أو مستند أو مكان فارغ لعرض الخيارات — على الجوال: اضغط مطولاً.</p>
           )}
           {clip && (
             <div className="flex flex-wrap items-center gap-2 rounded-card border border-navy bg-navy-soft px-3 py-2 text-sm text-navy">
@@ -691,9 +691,9 @@ export function DocumentsLibrary({
           {docs.length === 0 && moveTargets.length === 0 ? <Card><Empty icon={<FileText />} title="لا توجد مستندات بعد" /></Card> : renderFolders()}
           {!lockClientId && loc.length === 0 && docs.length > 0 && (
             <section className="space-y-2 pt-1">
-              <h3 className="text-sm font-semibold text-ink-2">كل المستندات (الأحدث أولاً) <span className="num font-normal text-ink-3">({docs.length})</span></h3>
+              <h3 className="text-sm font-semibold text-ink-2">كل المستندات · الأحدث أولاً <span className="num font-normal text-ink-3">({docs.length})</span></h3>
               {renderFiles(docs.slice(0, shown), true)}
-              {docs.length > shown && <div className="flex justify-center"><Button type="button" variant="outline" onClick={() => setShown((n) => n + 40)}>عرض المزيد ({docs.length - shown})</Button></div>}
+              {docs.length > shown && <div className="flex justify-center"><Button type="button" variant="outline" onClick={() => setShown((n) => n + 40)}>عرض المزيد · {docs.length - shown}</Button></div>}
             </section>
           )}
         </>

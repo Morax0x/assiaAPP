@@ -125,7 +125,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
         )}
         {hidden.length > 0 && (
           <button type="button" onClick={() => setMore(true)} className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-ink-2 transition-colors hover:bg-bg hover:text-navy">
-            تحميل المزيد ({hidden.length}) — مستندات تنتهي بعد أكثر من 30 يوماً
+            تحميل المزيد · {hidden.length} — مستندات تنتهي بعد أكثر من 30 يوماً
           </button>
         )}
       </Card>

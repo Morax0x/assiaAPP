@@ -36,7 +36,7 @@ export default async function ClientStatementPage({ params }: { params: Promise<
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
               <thead className="border-b border-line bg-bg text-xs text-ink-3">
-                <tr><th className="px-3 py-2 text-start font-medium">التاريخ</th><th className="px-3 py-2 text-start font-medium">البيان</th><th className="px-3 py-2 text-end font-medium">مدين (فاتورة)</th><th className="px-3 py-2 text-end font-medium">دائن (دفعة)</th><th className="px-3 py-2 text-end font-medium">الرصيد</th></tr>
+                <tr><th className="px-3 py-2 text-start font-medium">التاريخ</th><th className="px-3 py-2 text-start font-medium">البيان</th><th className="px-3 py-2 text-end font-medium">مدين · فاتورة</th><th className="px-3 py-2 text-end font-medium">دائن · دفعة</th><th className="px-3 py-2 text-end font-medium">الرصيد</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r, i) => (

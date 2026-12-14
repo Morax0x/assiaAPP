@@ -64,7 +64,7 @@ export function ClientsTable({ rows }: { rows: Row[] }) {
         {empCount > 0 && (
           <label className="flex items-center gap-2 text-sm text-ink-2">
             <input type="checkbox" checked={showEmp} onChange={(e) => setShowEmp(e.target.checked)} className="size-4 accent-navy" />
-            إظهار موظفي الشركات ({empCount})
+            إظهار موظفي الشركات · {empCount}
           </label>
         )}
       </div>

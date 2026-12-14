@@ -112,7 +112,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             </dl>
           </Card>
           <Card className="p-4">
-            <div className="text-xs text-ink-3">المستحق على هذا الملف نفسه (الآجل)</div>
+            <div className="text-xs text-ink-3">المستحق على هذا الملف نفسه · الآجل</div>
             <div className={`mt-1 text-2xl font-semibold ${due > 0 ? "text-bad" : "text-ok"}`}><span className="num">{money(due)}</span></div>
           </Card>
           {s.perms.has("clients.delete") && (
@@ -124,7 +124,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
 
         <div className="space-y-4 lg:col-span-2">
           <Card>
-            <CardHeader title={`المعاملات (${txns?.length ?? 0})`} action={s.perms.has("txn.write") && <LinkTransactionsDialog clientId={c.id} clientName={c.name} txns={(others ?? []).map((t) => ({ ...t, total: Number(t.total) })) as LinkableTxn[]} />} />
+            <CardHeader title={`المعاملات · ${txns?.length ?? 0}`} action={s.perms.has("txn.write") && <LinkTransactionsDialog clientId={c.id} clientName={c.name} txns={(others ?? []).map((t) => ({ ...t, total: Number(t.total) })) as LinkableTxn[]} />} />
             {!txns?.length ? (
               <Empty title="لا توجد معاملات لهذا العميل" />
             ) : (
@@ -149,11 +149,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           {c.kind === "company" && (
             <Card>
               <CardHeader
-                title={`موظفو الشركة (${kids?.length ?? 0})`}
+                title={`موظفو الشركة · ${kids?.length ?? 0}`}
                 action={s.perms.has("clients.write") && <Button asChild size="sm" variant="primary"><Link href={`/clients/new?kind=individual&parent=${c.id}`}><Plus /> إضافة موظف</Link></Button>}
               />
               {!kids?.length ? (
-                <Empty icon={<Users />} title="لا يوجد موظفون داخل ملف هذه الشركة" hint="أضف موظفاً ليكون له مجلد مستندات خاص داخل ملف الشركة (إقامة، جواز، هوية...)" />
+                <Empty icon={<Users />} title="لا يوجد موظفون داخل ملف هذه الشركة" hint="أضف موظفاً ليكون له مجلد مستندات خاص داخل ملف الشركة — إقامة، جواز، هوية..." />
               ) : (
                 <ul className="divide-y divide-line">
                   {kids.map((k) => {

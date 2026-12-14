@@ -34,11 +34,11 @@ export function OfficeLinkCard({ enabled, url }: { enabled: boolean; url: string
     if (!url) return;
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { toast.error("تعذر النسخ"); }
   }
-  const wa = url ? `https://wa.me/?text=${encodeURIComponent(`رابط الدخول إلى نظام المكتب (ثبّتوه عندكم):\n${url}\n\nافتحوه، اختاروا اسمكم، واختاروا رمزاً سرياً من 4 أرقام. بعدها يبقى حسابكم مفتوحاً على جوالكم.`)}` : "#";
+  const wa = url ? `https://wa.me/?text=${encodeURIComponent(`رابط الدخول إلى نظام المكتب · ثبّتوه عندكم:\n${url}\n\nافتحوه، اختاروا اسمكم، واختاروا رمزاً سرياً من 4 أرقام. بعدها يبقى حسابكم مفتوحاً على جوالكم.`)}` : "#";
 
   return (
     <Card className="mb-4">
-      <CardHeader title="رابط دخول المكتب (واحد للجميع)" action={url ? <span className={`rounded-md px-2.5 py-1 text-[13px] font-semibold ${enabled ? "bg-ok-soft text-ok" : "bg-mute-soft text-mute"}`}>{enabled ? "يعمل" : "متوقف"}</span> : undefined} />
+      <CardHeader title="رابط دخول المكتب · واحد للجميع" action={url ? <span className={`rounded-md px-2.5 py-1 text-[13px] font-semibold ${enabled ? "bg-ok-soft text-ok" : "bg-mute-soft text-mute"}`}>{enabled ? "يعمل" : "متوقف"}</span> : undefined} />
       <div className="space-y-3 p-4">
         <p className="text-[15px] leading-7 text-ink-2">انسخ هذا الرابط مرة واحدة وثبّته في مجموعة الموظفين. كل موظف يفتحه، يضغط اسمه، ويختار رمزاً سرياً من 4 أرقام، ثم يبقى جهازه مسجّلاً دائماً.</p>
         {url ? (
@@ -68,7 +68,7 @@ export function UserAccessButtons({ id, name }: { id: string; name: string }) {
       <ConfirmButton size="icon" variant="ghost" title={`إعادة رمز ${name}`} message="سيختار الموظف رمزاً جديداً في المرة القادمة التي يدخل فيها من جهاز جديد." action={() => resetPin(id)} confirmLabel="إعادة الرمز">
         <KeyRound />
       </ConfirmButton>
-      <ConfirmButton size="icon" variant="ghost" title={`إنهاء جلسات ${name}`} message="سيُسجَّل خروجه من كل أجهزته (مثلاً عند ضياع الجوال)، ويدخل من جديد بالرابط والرمز." action={() => revokeSessions(id)} confirmLabel="إنهاء الجلسات">
+      <ConfirmButton size="icon" variant="ghost" title={`إنهاء جلسات ${name}`} message="سيُسجَّل خروجه من كل أجهزته — مثلاً عند ضياع الجوال، ويدخل من جديد بالرابط والرمز." action={() => revokeSessions(id)} confirmLabel="إنهاء الجلسات">
         <LogOut className="text-bad" />
       </ConfirmButton>
     </div>

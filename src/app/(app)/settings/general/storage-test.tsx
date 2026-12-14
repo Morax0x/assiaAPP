@@ -25,7 +25,7 @@ export function StorageTest() {
               <span>{s.name}{s.note ? <span className="block text-xs opacity-90" dir="ltr" style={{ textAlign: "start" }}>{s.note}</span> : null}</span>
             </li>
           ))}
-          {steps.every((s) => s.ok) && <li className="text-xs text-ink-3">الخادم يصل للمخزن بنجاح. إن بقي الرفع من المتصفح يفشل فالسبب قاعدة CORS في Cloudflare (يجب أن تحتوي عنوان موقعك بالضبط).</li>}
+          {steps.every((s) => s.ok) && <li className="text-xs text-ink-3">الخادم يصل للمخزن بنجاح. إن بقي الرفع من المتصفح يفشل فالسبب قاعدة CORS في Cloudflare — يجب أن تحتوي عنوان موقعك بالضبط.</li>}
         </ul>
       )}
     </div>

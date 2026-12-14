@@ -84,8 +84,8 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     cancelled ? "هذه المعاملة ملغاة."
     : `${TXN_STATUS_LABEL[t.status] === "مكتملة" ? "المعاملة مكتملة" : `المعاملة ${TXN_STATUS_LABEL[t.status]}`}. ` +
       (Number(t.paid) === 0 ? `لم يدفع العميل شيئاً بعد من ${money(t.total)}.`
-        : remaining < -0.005 ? `دفع العميل المبلغ كاملاً (${money(t.total)}) وزاد ${money(-remaining)} (رصيد مقدم للعميل).`
-        : remaining <= 0 ? `دفع العميل المبلغ كاملاً (${money(t.total)}).`
+        : remaining < -0.005 ? `دفع العميل المبلغ كاملاً · ${money(t.total)} وزاد ${money(-remaining)} — رصيد مقدم للعميل.`
+        : remaining <= 0 ? `دفع العميل المبلغ كاملاً · ${money(t.total)}.`
         : `دفع العميل ${money(t.paid)} من ${money(t.total)}، والمتبقي ${money(remaining)}.`);
 
   return (
@@ -129,7 +129,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
           </Card>
 
           <Card>
-            <CardHeader title="بنود المعاملة (ما تتضمنه الفاتورة)" action={canTxn ? <Button asChild size="sm" variant="ghost"><Link href={`/transactions/${id}/edit`}>تعديل البنود</Link></Button> : undefined} />
+            <CardHeader title="بنود المعاملة — ما تتضمنه الفاتورة" action={canTxn ? <Button asChild size="sm" variant="ghost"><Link href={`/transactions/${id}/edit`}>تعديل البنود</Link></Button> : undefined} />
             <ul className="divide-y divide-line">
               {(lineItems ?? []).map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[15px]">

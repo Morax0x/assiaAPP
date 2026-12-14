@@ -64,10 +64,10 @@ export function TransactionForm({
               {...(mode === "new" ? { newName, onNewName: setNewName, newField: "client_name", placeholder: "اكتب اسم العميل، يُربط إن كان موجوداً وإلا يُضاف" } : {})}
             />
           </Field>
-          <Field label="عنوان المعاملة (اختياري)" hint="إن تركته فارغاً يُكتب تلقائياً من أول بند" className="sm:col-span-2">
+          <Field label="عنوان المعاملة · اختياري" hint="إن تركته فارغاً يُكتب تلقائياً من أول بند" className="sm:col-span-2">
             <Input name="title" defaultValue={initial.title ?? ""} placeholder="مثال: تجديد رخصة شركة النور" />
           </Field>
-          <Field label="رقم المعاملة (اختياري)" hint={mode === "new" ? "اتركه فارغاً ليُعطى رقماً تلقائياً، أو اكتب رقمك" : "يمكنك تغيير رقم المعاملة"}>
+          <Field label="رقم المعاملة · اختياري" hint={mode === "new" ? "اتركه فارغاً ليُعطى رقماً تلقائياً، أو اكتب رقمك" : "يمكنك تغيير رقم المعاملة"}>
             <Input name="ref_no" defaultValue={initial.ref_no ?? ""} placeholder="مثال: 1025" maxLength={40} dir="ltr" className="text-start" />
           </Field>
           <Field label="تاريخ المعاملة" hint="اتركه كما هو لتاريخ اليوم، أو غيّره لتسجيل معاملة بتاريخ سابق">
@@ -92,7 +92,7 @@ export function TransactionForm({
       <Step n={2} title="ما هي الخدمات والمبالغ؟" hint="اختر الخدمة من القائمة فتمتلئ الأسعار تلقائياً، أو أضف بنداً يدوياً. الرسوم الحكومية تدفعها عن العميل وليست ربحاً، أما أتعاب المكتب فهي ربحك.">
         <ItemsEditor services={templates} initial={initialItems} onTotals={setTotals} />
         <div className="mt-3 flex items-center justify-between rounded-ctl bg-navy-soft px-4 py-3">
-          <span className="text-[15px] font-medium text-navy">المطلوب من العميل{Number(disc) > 0 ? " (بعد الخصم)" : ""}</span>
+          <span className="text-[15px] font-medium text-navy">المطلوب من العميل{Number(disc) > 0 ? " · بعد الخصم" : ""}</span>
           <span className="text-xl font-bold text-navy num">{money(total)}</span>
         </div>
       </Step>
@@ -105,7 +105,7 @@ export function TransactionForm({
             </Field>
             <Field label="دخل في أي حساب؟">
               <Select name="init_account" value={acc} onChange={(e) => pickAccount(e.target.value)}>
-                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " (خارج المكتب)" : ""}</option>)}
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.is_external ? " · خارج المكتب" : ""}</option>)}
               </Select>
             </Field>
             <Field label="طريقة الدفع">
@@ -119,7 +119,7 @@ export function TransactionForm({
 
       <details className="group rounded-card border border-line" open={mode === "edit"}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[15px] font-semibold marker:hidden">
-          خيارات إضافية (خصم، موعد تسليم، ملاحظات)
+          خيارات إضافية — خصم، موعد تسليم، ملاحظات
           <ChevronDown className="size-5 text-ink-3 transition-transform group-open:rotate-180" strokeWidth={1.75} />
         </summary>
         <div className="grid gap-3 border-t border-line p-4 sm:grid-cols-2">

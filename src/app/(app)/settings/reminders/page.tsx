@@ -16,14 +16,14 @@ export default async function RemindersSettings() {
   ]);
   return (
     <Card>
-      <CardHeader title="فترات التذكير (بالأيام قبل الانتهاء)" />
+      <CardHeader title="فترات التذكير — بالأيام قبل الانتهاء" />
       <div className="p-4">
         <ActionForm action={updateReminders} resetOnSuccess={false}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="الفترات الافتراضية" hint="افصل بفاصلة. مثال: 90, 60, 30, 14, 7">
               <Input name="default_days" defaultValue={(o?.default_reminder_days ?? []).join(", ")} dir="ltr" className="text-start" />
             </Field>
-            <Field label="حد «ينتهي قريباً (حرج)» بالأيام">
+            <Field label="حد «ينتهي قريباً · حرج» بالأيام">
               <Input name="critical_days" type="number" min="1" max="180" defaultValue={o?.critical_days ?? 14} dir="ltr" className="text-start" />
             </Field>
           </div>
