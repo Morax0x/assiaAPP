@@ -24,7 +24,7 @@ export async function runAlertsJob() {
 
   const due: { id: string; threshold: number; days: number; client: string; label: string }[] = [];
   for (const d of docs ?? []) {
-    if (d.followup === "done" || d.followup === "renewal_started") continue;
+    if (d.followup === "done" || d.followup === "renewal_started" || d.followup === "client_notified") continue;
     if (d.snoozed_until && d.snoozed_until > today) continue;
     const days = Math.ceil((new Date(d.expiry_date + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / 86400000);
     const t = typeMap.get(d.type_id);

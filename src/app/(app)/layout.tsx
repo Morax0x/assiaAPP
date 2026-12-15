@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
   const [{ count }, { count: dueReminders }] = await Promise.all([
-    supabase.from("document_alerts").select("id", { count: "exact", head: true }).in("bucket", ["expired", "critical"]),
+    supabase.from("document_alerts").select("id", { count: "exact", head: true }).in("bucket", ["expired", "critical"]).neq("followup", "client_notified").neq("followup", "renewal_started").neq("followup", "done"),
     supabase.from("reminders").select("id", { count: "exact", head: true }).eq("done", false).lte("remind_date", today),
   ]);
   return (
