@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { StickyNote, BellRing, FileText, FolderOpen, Landmark, Users, ArrowLeft, Check, Circle, ChevronLeft, Banknote, CircleCheck, CreditCard, FilePlus2, Receipt, ScanSearch, Upload, UserPlus, WalletCards } from "lucide-react";
 import { CashflowChart } from "./cashflow-chart";
+import { DocAlertMenu } from "./doc-alert-menu";
 import { monthlyBilled, type MonthPoint } from "@/lib/monthly-fees";
 import { Card, CardHeader, Empty } from "@/components/ui/card";
 import { Badge, STATUS_TONE } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ export default async function DashboardPage() {
   const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const [{ data: stats }, { data: alerts }, { data: recentTxn }, chart, ledger, { data: attention }] = await Promise.all([
     supabase.rpc("dashboard_stats"),
-    supabase.from("document_alerts").select("id,client_id,client_name,type_name,title,expiry_date,days_left,bucket").in("bucket", ["expired", "critical", "upcoming"]).order("expiry_date").limit(5),
+    supabase.from("document_alerts").select("id,client_id,client_name,type_id,type_name,title,expiry_date,days_left,bucket").in("bucket", ["expired", "critical", "upcoming"]).order("expiry_date").limit(5),
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,total,created_at").order("created_at", { ascending: false }).limit(5),
     canReports ? monthlyBilled(supabase) : Promise.resolve([] as MonthPoint[]),
     canTreasury
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
   // the right owner name for each expiring document (its sub-folder if any), same as the alerts page
   const { data: alertDocs } = alerts?.length ? await supabase.from("documents").select("id,folder").in("id", alerts.map((a) => a.id)) : { data: [] as { id: string; folder: string | null }[] };
   const folderOf = new Map((alertDocs ?? []).map((d) => [d.id as string, (d.folder as string | null) ?? ""]));
-  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }, { data: statusRows }, { count: itemTotal }] = await Promise.all([
+  const [{ count: clientCount }, { count: txnCount }, { data: owing }, { count: docCount }, { count: noteCount }, { data: statusRows }, { count: itemTotal }, { data: docTypes }] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null),
     supabase.from("transactions_list").select("remaining").neq("status", "cancelled").gt("remaining", 0),
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
     supabase.from("notes").select("id", { count: "exact", head: true }),
     supabase.from("transactions").select("status").is("deleted_at", null).limit(2000),
     supabase.from("transaction_items").select("id", { count: "exact", head: true }),
+    supabase.from("document_types").select("id,name").order("sort_order"),
   ]);
   const todayIso = new Date().toISOString().slice(0, 10);
   const { count: todayCount } = await supabase.from("transactions").select("id", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", todayIso);
@@ -295,14 +297,16 @@ export default async function DashboardPage() {
           ) : (
             <ul className="px-3 pb-3">
               {alerts.map((a) => (
-                <li key={a.id}>
-                  <Link href="/alerts" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-3 transition-colors hover:bg-bg">
+                <li key={a.id} className="flex items-center gap-1 rounded-xl pe-1 transition-colors hover:bg-bg">
+                  <Link href="/alerts" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[14.5px] font-semibold">{ownerName(folderOf.get(a.id), a.client_name)}</div>
                       <div className="truncate text-xs text-ink-3">{a.type_name} · <span className="num">{fmtDate(a.expiry_date)}</span></div>
                     </div>
                     <Badge tone={STATUS_TONE[a.bucket]}>{BUCKET_LABEL[a.bucket]} · {daysLabel(a.days_left)}</Badge>
                   </Link>
+                  <DocAlertMenu id={a.id} clientId={a.client_id} typeId={a.type_id} owner={ownerName(folderOf.get(a.id), a.client_name)} title={a.type_name}
+                    types={docTypes ?? []} canWrite={s.perms.has("docs.write")} canTxn={s.perms.has("txn.write")} />
                 </li>
               ))}
             </ul>

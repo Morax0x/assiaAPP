@@ -11,7 +11,7 @@ import { Card, Empty } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { DocumentUploader, type DocType } from "@/components/documents/document-uploader";
 import { DocumentPreviewButton } from "@/components/documents/document-preview";
-import { createRenewalTransaction, setFollowup } from "@/modules/documents/actions";
+import { createRenewalTransaction, ignoreDocumentAlert, setFollowup } from "@/modules/documents/actions";
 import { BUCKET_LABEL, FOLLOWUP_LABEL } from "@/lib/permissions";
 import { cn, daysLabel, fmtDate } from "@/lib/utils";
 
@@ -115,6 +115,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
                       ...(canTxn ? [{ label: "فتح معاملة تجديد", icon: <FilePlus2 />, onSelect: () => toRenewal(r) }] : []),
                       ...(canWrite ? [
                         { label: "ذكّرني بعد 7 أيام", icon: <BellOff />, onSelect: () => run(r.id, () => setFollowup(r.id, "snoozed", 7), "تم التأجيل 7 أيام") },
+                        { label: "تجاهل", icon: <BellOff />, danger: true, onSelect: () => { if (confirm("سيُحذف تاريخ الانتهاء من هذا المستند ولن يظهر في التنبيهات. متابعة؟")) run(r.id, () => ignoreDocumentAlert(r.id), "تم تجاهل التنبيه"); } },
                       ] : []),
                     ] as MenuItem[])}
                   ><MoreHorizontal /></Button>

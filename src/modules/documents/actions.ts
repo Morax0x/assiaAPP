@@ -6,6 +6,7 @@ import { copyStoredFile, signedDownload } from "@/lib/storage";
 import { requireAction } from "@/lib/auth";
 import { safe, emptyToNull } from "@/lib/action";
 import { MAX_FILE_BYTES } from "@/lib/keys";
+import { logActivity } from "@/lib/activity";
 
 const docSchema = z.object({
   client_id: z.string().uuid(),
@@ -132,6 +133,23 @@ export async function setFollowup(documentId: string, followup: string, snoozeDa
     if (error) throw error;
     revalidatePath("/alerts");
     revalidatePath("/dashboard");
+  });
+}
+
+/** Drops a document out of the reminders for good by clearing its expiry date, and writes it in the activity log. */
+export async function ignoreDocumentAlert(documentId: string) {
+  return safe(async () => {
+    const s = await requireAction("docs.write");
+    const supabase = await createClient();
+    const { data: doc } = await supabase.from("documents").select("title,expiry_date").eq("id", documentId).is("deleted_at", null).single();
+    if (!doc) throw new Error("المستند غير موجود");
+    const { error } = await supabase.from("documents").update({ expiry_date: null, followup: "done", snoozed_until: null }).eq("id", documentId);
+    if (error) throw error;
+    await logActivity(s.userId, "alert_ignored", "documents", {
+      entityId: documentId,
+      label: `${doc.title}${doc.expiry_date ? ` · كان ينتهي ${doc.expiry_date}` : ""}`,
+    });
+    ["/alerts", "/dashboard", "/documents"].forEach((x) => revalidatePath(x));
   });
 }
 
