@@ -28,7 +28,7 @@ export default async function DashboardPage() {
   const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const [{ data: stats }, { data: alerts }, { data: recentTxn }, chart, ledger, { data: attention }] = await Promise.all([
     supabase.rpc("dashboard_stats"),
-    supabase.from("document_alerts").select("id,client_id,client_name,type_id,type_name,title,expiry_date,days_left,bucket").in("bucket", ["expired", "critical", "upcoming"]).order("expiry_date").limit(5),
+    supabase.from("document_alerts").select("id,client_id,client_name,type_id,type_name,title,expiry_date,days_left,bucket,followup").in("bucket", ["expired", "critical", "upcoming"]).order("expiry_date").limit(5),
     supabase.from("transactions_list").select("id,ref_no,title,client_name,status,total,created_at").order("created_at", { ascending: false }).limit(5),
     canReports ? monthlyBilled(supabase) : Promise.resolve([] as MonthPoint[]),
     canTreasury
@@ -297,7 +297,7 @@ export default async function DashboardPage() {
           ) : (
             <ul className="px-3 pb-3">
               {alerts.map((a) => (
-                <li key={a.id} className="flex items-center gap-1 rounded-xl pe-1 transition-colors hover:bg-bg">
+                <li key={a.id} className={`flex items-center gap-1 rounded-xl pe-1 transition-colors hover:bg-bg ${a.followup === "client_notified" ? "opacity-55" : ""}`}>
                   <Link href="/alerts" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-3 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[14.5px] font-semibold">{ownerName(folderOf.get(a.id), a.client_name)}</div>

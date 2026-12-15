@@ -87,7 +87,7 @@ export function AlertsBoard({ rows, types, canWrite, canTxn }: { rows: AlertRow[
         ) : (
           <ul className="divide-y divide-line">
             {list.map((r) => (
-              <li key={r.id} className={cn("px-4 py-3.5", isSnoozed(r) && "opacity-60")}>
+              <li key={r.id} className={cn("px-4 py-3.5", (isSnoozed(r) || r.followup === "client_notified") && "opacity-55")}>
                 <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
                   <div className="min-w-0 flex-1">
                     <Link href={`/clients/${r.client_id}`} className="text-sm font-semibold hover:text-navy">{r.owner_name}</Link>
