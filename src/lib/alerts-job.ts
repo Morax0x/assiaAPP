@@ -38,12 +38,21 @@ export async function runAlertsJob() {
   }
   if (!due.length) return { sent: 0, docs: 0 };
 
-  // Group into one notification to avoid spam; list the most urgent first.
+  // One notification for everything due; documents of the same person are folded into one line.
   due.sort((a, b) => a.days - b.days);
-  const top = due.slice(0, 3).map((x) => `${x.client}: ${x.label} (${x.days < 0 ? `متأخر ${-x.days} يوم` : x.days === 0 ? "ينتهي اليوم" : `${x.days} يوم`})`);
-  const more = due.length > 3 ? ` و${due.length - 3} أخرى` : "";
+  const when = (d: number) => (d < 0 ? `متأخر ${-d} يوم` : d === 0 ? "ينتهي اليوم" : d === 1 ? "ينتهي غداً" : `بعد ${d} يوم`);
+  const people = new Map<string, typeof due>();
+  for (const x of due) people.set(x.client, [...(people.get(x.client) ?? []), x]);
+  const lines = [...people.entries()].map(([client, docs]) => {
+    const labels = [...new Set(docs.map((d) => d.label))].join("، ");
+    const first = docs[0].days, last = docs[docs.length - 1].days;
+    const span = docs.length === 1 || first === last ? when(first) : first < 0 && last < 0 ? `متأخرة ${-last} إلى ${-first} يوم` : first >= 0 ? `بعد ${first} إلى ${last} يوم` : `${when(first)} وحتى بعد ${last} يوم`;
+    return `${client || "بدون اسم"}: ${labels} · ${span}`;
+  });
+  const top = lines.slice(0, 3);
+  const more = lines.length > 3 ? `\nو${lines.length - 3} آخرين` : "";
   const delivered = await pushToOwner({
-    title: `${due.length} مستند يحتاج متابعة`,
+    title: people.size === 1 ? `${due.length} ${due.length === 1 ? "مستند" : "مستندات"} تحتاج متابعة` : `${due.length} مستند لـ ${people.size} أشخاص تحتاج متابعة`,
     body: top.join("\n") + more,
     url: "/alerts",
     tag: "doc-alerts",
