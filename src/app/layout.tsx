@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Almarai, Cairo, IBM_Plex_Sans_Arabic, Noto_Kufi_Arabic, Readex_Pro, Tajawal } from "next/font/google";
+import { Almarai, Cairo, IBM_Plex_Sans_Arabic, Montserrat, Noto_Kufi_Arabic, Readex_Pro, Tajawal } from "next/font/google";
 import { Toaster } from "sonner";
 import { SwRegister } from "@/components/layout/sw-register";
 import { ErrorReporter } from "@/components/layout/error-reporter";
@@ -16,6 +16,8 @@ const plex = IBM_Plex_Sans_Arabic({
 // the other fonts are only downloaded on a device that picks them (no preload)
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap", preload: false });
 const tajawal = Tajawal({ subsets: ["arabic", "latin"], weight: ["300", "400", "500", "700", "800"], variable: "--font-tajawal", display: "swap", preload: false });
+// stands in for Garet (the invoice number / heading face) until its own licensed files are added
+const sheetNum = Montserrat({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-sheet-num", display: "swap", preload: false });
 const almarai = Almarai({ subsets: ["arabic", "latin"], weight: ["300", "400", "700", "800"], variable: "--font-almarai", display: "swap" });
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap", preload: false });
 const kufi = Noto_Kufi_Arabic({ subsets: ["arabic"], variable: "--font-kufi", display: "swap", preload: false });
@@ -54,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${plex.variable} ${cairo.variable} ${tajawal.variable} ${almarai.variable} ${readex.variable} ${kufi.variable}`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={`${plex.variable} ${cairo.variable} ${tajawal.variable} ${almarai.variable} ${readex.variable} ${kufi.variable} ${sheetNum.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

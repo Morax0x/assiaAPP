@@ -23,7 +23,7 @@ export default async function PrintQuotePage({ params, searchParams }: { params:
   const data: SheetData = {
     kind: "quote", lang, office: os, party: { name: q.party_name, phone: q.party_phone },
     number: q.quote_no, date: q.created_at, validUntil: q.valid_until,
-    items: (items ?? []).map((i) => ({ date: q.created_at, description: i.description, description_en: i.description_en, qty: Number(i.qty), price: Number(i.govt_unit) + Number(i.fee_unit) })),
+    items: (items ?? []).map((i) => ({ date: q.created_at, description: i.description, description_en: i.description_en, qty: Number(i.qty), price: Number(i.govt_unit) + Number(i.fee_unit), govt: Number(i.govt_unit), fee: Number(i.fee_unit) })),
     discount: Number(q.discount), total: Number(q.total), notes: full?.notes ?? null,
   };
   return (

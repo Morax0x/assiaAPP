@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAction } from "@/lib/auth";
 import { safe, formObj, emptyToNull, type Result } from "@/lib/action";
 import { itemTotals, parseItems } from "@/lib/items";
+import { signedDownload } from "@/lib/storage";
 
 const schema = z.object({
   client_id: z.string().optional(), client_name: z.string().optional(), client_phone: z.string().optional(),
@@ -129,4 +130,38 @@ export async function deleteQuote(id: string): Promise<Result<never>> {
   });
   if (!r.ok) return r as Result<never>;
   redirect("/quotes");
+}
+
+/** Attaches the office's own ready-made quotation file (already uploaded) to a quote. */
+export async function setQuoteAttachment(id: string, path: string, name: string): Promise<Result> {
+  return safe(async () => {
+    await requireAction("invoices.write");
+    await requireAction("txn.write");
+    if (!path || path.includes("..") || path.startsWith("/")) throw new Error("مسار الملف غير صالح");
+    const supabase = await createClient();
+    const { error } = await supabase.from("quotes").update({ attachment_path: path, attachment_name: name.slice(0, 160) }).eq("id", id);
+    if (error) throw error;
+    revalidatePath(`/quotes/${id}`);
+  });
+}
+
+export async function removeQuoteAttachment(id: string): Promise<Result> {
+  return safe(async () => {
+    await requireAction("invoices.write");
+    await requireAction("txn.write");
+    const supabase = await createClient();
+    const { error } = await supabase.from("quotes").update({ attachment_path: null, attachment_name: null }).eq("id", id);
+    if (error) throw error;
+    revalidatePath(`/quotes/${id}`);
+  });
+}
+
+export async function getQuoteAttachmentUrl(id: string, download = false): Promise<Result<{ url: string }>> {
+  return safe(async () => {
+    await requireAction();
+    const supabase = await createClient();
+    const { data } = await supabase.from("quotes").select("attachment_path,attachment_name").eq("id", id).is("deleted_at", null).maybeSingle();
+    if (!data?.attachment_path) throw new Error("لا يوجد ملف مرفق");
+    return { url: await signedDownload(data.attachment_path as string, { seconds: 120, downloadName: download ? (data.attachment_name as string | null) ?? undefined : undefined }) };
+  });
 }

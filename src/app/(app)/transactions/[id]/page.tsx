@@ -167,6 +167,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                         {p.voided && <Badge tone="mute">ملغاة</Badge>}
                       </div>
                       <div className="mt-1 space-y-0.5 text-sm text-ink-3">
+                        <div>دخلت في: <span className="font-medium text-ink-2">{(accounts ?? []).find((a: { id: string }) => a.id === p.account_id)?.name ?? "حساب غير معروف"}</span></div>
                         <div>تاريخ الدفع: <span className="font-medium text-ink-2 num">{fmtDate(p.occurred_at)}</span>{p.recorded_by ? <> · سجّلها {p.recorded_by}</> : null}</div>
                         {p.reference_no && <div>{p.method === "cheque" ? "رقم الشيك" : "رقم الحوالة / العملية"}: <span className="font-medium text-ink-2 num">{p.reference_no}</span></div>}
                         {p.paid_by && <div>المحوِّل / الدافع: <span className="font-medium text-ink-2">{p.paid_by}</span></div>}
@@ -177,7 +178,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                     {canTxn && !p.voided && !cancelled && (accounts?.length ?? 0) > 0 && (
                       <PayDialog
                         title="تعديل الدفعة" hint="غيّر أي معلومة: المبلغ أو طريقة الدفع أو الحساب أو التاريخ أو الرقم. يُحفظ التعديل في سجل النشاط."
-                        trigger="تعديل" action={updatePayment.bind(null, id, p.id)} accounts={accounts ?? []}
+                        trigger="تعديل طريقة الدفع أو الحساب" action={updatePayment.bind(null, id, p.id)} accounts={accounts ?? []}
                         initial={{ amount: Number(p.amount), occurred_at: String(p.occurred_at).slice(0, 10), method: p.method, account_id: p.account_id, reference_no: p.reference_no, paid_by: p.paid_by, note: p.description }}
                       />
                     )}

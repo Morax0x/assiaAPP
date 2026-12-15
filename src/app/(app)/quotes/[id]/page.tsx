@@ -11,6 +11,7 @@ import { convertQuoteAction, deleteQuote } from "@/modules/quotes/actions";
 import { fmtDate, money } from "@/lib/utils";
 import { QUOTE_LABEL, QUOTE_TONE } from "@/lib/quotes";
 import { QuoteStatusButtons } from "./status-buttons";
+import { QuoteFile } from "./quote-file";
 
 export const metadata = { title: "عرض السعر" };
 
@@ -21,7 +22,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const [{ data: q }, { data: items }, { data: full }] = await Promise.all([
     supabase.from("quotes_list").select("*").eq("id", id).maybeSingle(),
     supabase.from("quote_items").select("*").eq("quote_id", id).order("position"),
-    supabase.from("quotes").select("notes,internal_notes").eq("id", id).maybeSingle(),
+    supabase.from("quotes").select("notes,internal_notes,attachment_name").eq("id", id).maybeSingle(),
   ]);
   if (!q) notFound();
   const canWrite = s.perms.has("txn.write");
@@ -59,6 +60,10 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
                 </>
               ) : null}
             </div>
+          </Card>
+          <Card>
+            <CardHeader title="عرض سعر جاهز من عندي · اختياري" />
+            <QuoteFile id={id} name={(full?.attachment_name as string | null) ?? null} canWrite={canWrite} />
           </Card>
           <Card>
             <CardHeader title="بنود العرض" />

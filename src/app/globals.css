@@ -184,14 +184,15 @@ option { background: var(--color-surface); color: var(--color-ink); }
   @font-face { font-family: "Dirham-Sans"; font-weight: 400; size-adjust: 140%; font-display: swap; unicode-range: U+20C3; src: url("/fonts/DirhamSign-Sans.woff2") format("woff2"), url("/fonts/DirhamSign-Sans.ttf") format("truetype"); }
 }
 
-/* Invoice / quote fonts. Put the font files in public/fonts (names below); until then the stand-ins are used. */
-@font-face { font-family: "Droid Arabic Kufi"; font-weight: 400; font-display: swap; src: local("Droid Arabic Kufi"), url("/fonts/DroidArabicKufi-Regular.woff2") format("woff2"), url("/fonts/DroidArabicKufi-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Droid Arabic Kufi"; font-weight: 700; font-display: swap; src: local("Droid Arabic Kufi Bold"), url("/fonts/DroidArabicKufi-Bold.woff2") format("woff2"), url("/fonts/DroidArabicKufi-Bold.ttf") format("truetype"); }
-@font-face { font-family: "Garet"; font-weight: 700; font-display: swap; src: local("Garet Bold"), local("Garet-Bold"), url("/fonts/Garet-Bold.woff2") format("woff2"), url("/fonts/Garet-Bold.otf") format("opentype"), url("/fonts/Garet-Bold.ttf") format("truetype"); }
+/* Invoice / quote fonts: Droid Arabic Kufi (Apache 2.0, in public/fonts) for Arabic; Garet is not bundled, Montserrat stands in for it. */
+@font-face { font-family: "Droid Arabic Kufi"; font-weight: 400; font-display: swap; src: url("/fonts/DroidArabicKufi-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Droid Arabic Kufi"; font-weight: 700; font-display: swap; src: url("/fonts/DroidArabicKufi-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Garet"; font-weight: 700; font-display: swap; src: local("Garet Bold"), local("Garet-Bold"); }
 .sheet { font-family: "Droid Arabic Kufi", var(--font-plex), "Dirham-Sans", sans-serif; font-weight: 400; }
 .sheet .f-kufi-bold { font-family: "Droid Arabic Kufi", var(--font-plex), "Dirham-Sans", sans-serif; font-weight: 700; }
-.sheet .f-garet, .sheet .num { font-family: "Garet", "Droid Arabic Kufi", var(--font-plex), "Dirham-Sans", sans-serif; font-weight: 700; }
+.sheet .f-garet, .sheet .num { font-family: "Garet", var(--font-sheet-num), "Droid Arabic Kufi", var(--font-plex), "Dirham-Sans", sans-serif; font-weight: 700; }
 .sheet b { font-weight: 400; }
+.sheet th { color: inherit; }
 
 /* tables: quieter header, clearer row separation */
 table thead th { letter-spacing: 0; font-size: 0.75rem; font-weight: 600; color: var(--color-ink-3); }

@@ -61,6 +61,7 @@ async function init() {
   await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0032_restore_with_documents.sql"), "utf8")).catch(() => {});
   await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0033_period_series.sql"), "utf8")).catch(() => {});
   await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0034_reminder_time.sql"), "utf8")).catch(() => {});
+  await db.exec(fs.readFileSync(path.join(process.cwd(), "supabase", "migrations", "0035_quote_file_and_payment_edit.sql"), "utf8")).catch(() => {});
 
   const fkRows = await db.query<{ table_name: string; column_name: string; foreign_table: string }>(`
     select tc.table_name, kcu.column_name, ccu.table_name as foreign_table
