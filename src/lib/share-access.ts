@@ -2,8 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pinCookieName, pinCookieValue, sha256 } from "@/lib/share";
+import { EMPLOYEES_FOLDER, sharePaths, type ShareClient } from "@/lib/share-tree";
 
-export type ShareDoc = { id: string; title: string; mime_type: string; expiry_date: string | null; type_name: string };
+export type ShareDoc = { id: string; title: string; mime_type: string; expiry_date: string | null; type_name: string; path: string[] };
 export type ShareResult =
   | { state: "invalid" }
   | { state: "pin"; locked: boolean }
@@ -32,30 +33,47 @@ export async function resolveShare(token: string, opts: { count?: boolean } = {}
   if (!clientId && link.scope !== "documents") return { state: "invalid" };
   const { data: client } = clientId ? await admin.from("clients").select("name").eq("id", clientId).single() : { data: null };
 
-  const sel = "id,title,mime_type,expiry_date,document_types(name)";
+  const sel = "id,title,mime_type,expiry_date,created_at,folder,client_id,document_types(name)";
   let rows: unknown[] = [];
   if (link.scope === "transaction") {
-    const { data } = await admin.from("documents").select(sel).eq("transaction_id", txnId!).eq("is_current", true).is("deleted_at", null).order("created_at");
+    const { data } = await admin.from("documents").select(sel).eq("transaction_id", txnId!).eq("is_current", true).is("deleted_at", null).order("created_at", { ascending: false });
     rows = data ?? [];
   } else if (link.scope === "client_folder") {
     heading = "ملف المستندات";
-    const { data } = await admin.from("documents").select(sel).eq("client_id", clientId).eq("is_current", true).is("deleted_at", null).order("created_at");
+    const { data } = await admin.from("documents").select(sel).eq("client_id", clientId).eq("is_current", true).is("deleted_at", null).order("created_at", { ascending: false });
     rows = data ?? [];
   } else {
     const { data: ids } = await admin.from("share_link_documents").select("document_id").eq("link_id", link.id);
     const list = (ids ?? []).map((r) => r.document_id);
-    if (list.length) {
-      const { data } = await admin.from("documents").select(sel).in("id", list).is("deleted_at", null).order("created_at");
-      rows = data ?? [];
+    // in batches: a whole folder can be hundreds of ids, too long for one request
+    for (let i = 0; i < list.length; i += 200) {
+      const { data } = await admin.from("documents").select(sel).in("id", list.slice(i, i + 200)).is("deleted_at", null);
+      rows.push(...(data ?? []));
     }
   }
-  const docs: ShareDoc[] = (rows as { id: string; title: string; mime_type: string; expiry_date: string | null; document_types: { name: string } | null }[]).map((d) => ({
-    id: d.id, title: d.title, mime_type: d.mime_type, expiry_date: d.expiry_date, type_name: d.document_types?.name ?? "",
+  type Row = { id: string; title: string; mime_type: string; expiry_date: string | null; created_at: string; folder: string | null; client_id: string; document_types: { name: string } | null };
+  // newest first inside each folder, as in the library
+  const sorted = (rows as Row[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+  const clients: ShareClient[] = [];
+  const clientIds = [...new Set(sorted.map((d) => d.client_id))];
+  for (let i = 0; i < clientIds.length; i += 200) {
+    const { data } = await admin.from("clients").select("id,name,parent_id").in("id", clientIds.slice(i, i + 200));
+    clients.push(...(data ?? []));
+  }
+  const parentIds = [...new Set(clients.map((c) => c.parent_id).filter((p): p is string => !!p && !clients.some((c) => c.id === p)))];
+  if (parentIds.length) {
+    const { data } = await admin.from("clients").select("id,name,parent_id").in("id", parentIds);
+    clients.push(...(data ?? []));
+  }
+  const { root, paths } = sharePaths(sorted, clients);
+  const docs: ShareDoc[] = sorted.map((d, i) => ({
+    id: d.id, title: d.title, mime_type: d.mime_type, expiry_date: d.expiry_date, type_name: d.document_types?.name ?? "", path: paths[i],
   }));
 
   if (opts.count) {
     await admin.from("share_links").update({ last_viewed_at: new Date().toISOString(), view_count: (link.view_count ?? 0) + 1 }).eq("id", link.id);
   }
   const { data: os } = await admin.from("office_settings").select("office_name").single();
-  return { state: "ok", link: { id: link.id, scope: link.scope, allow_download: link.allow_download }, clientName: client?.name ?? "", heading, docs, officeName: os?.office_name ?? "" };
+  return { state: "ok", link: { id: link.id, scope: link.scope, allow_download: link.allow_download }, clientName: client?.name ?? root.filter((n) => n !== EMPLOYEES_FOLDER).at(-1) ?? "", heading, docs, officeName: os?.office_name ?? "" };
 }

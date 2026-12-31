@@ -1,5 +1,6 @@
-import { FileText, ShieldAlert } from "lucide-react";
-import { resolveShare } from "@/lib/share-access";
+import { ChevronLeft, FileText, Folder, ShieldAlert } from "lucide-react";
+import { resolveShare, type ShareDoc } from "@/lib/share-access";
+import { buildTree, type TreeFolder } from "@/lib/share-tree";
 import { LogoMark } from "@/components/layout/logo";
 import { PinForm } from "./pin-form";
 import { fmtDate } from "@/lib/utils";
@@ -43,26 +44,48 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
             {r.docs.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-ink-3">لا توجد مستندات متاحة</p>
             ) : (
-              <ul className="divide-y divide-line">
-                {r.docs.map((d) => (
-                  <li key={d.id} className="flex items-center gap-3 px-4 py-3.5">
-                    <FileText className="size-5 shrink-0 text-ink-3" strokeWidth={1.5} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{d.title}</div>
-                      <div className="text-xs text-ink-3">{d.type_name}{d.expiry_date ? <> · ينتهي <span className="num">{fmtDate(d.expiry_date)}</span></> : null}</div>
-                    </div>
-                    <a href={`/api/share/${token}/file?doc=${d.id}`} target="_blank" rel="noreferrer" className="rounded-ctl border border-line-strong px-3 py-1.5 text-sm hover:bg-bg">عرض</a>
-                    {r.link.allow_download && (
-                      <a href={`/api/share/${token}/file?doc=${d.id}&download=1`} className="rounded-ctl bg-navy px-3 py-1.5 text-sm text-white hover:bg-navy-hover">تحميل</a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <FolderContents folder={buildTree(r.docs)} token={token} download={r.link.allow_download} />
             )}
           </div>
         )}
         <p className="mt-6 text-center text-xs text-ink-3">للعرض فقط · هذه الصفحة خاصة بمن وصله الرابط</p>
       </div>
     </div>
+  );
+}
+
+/** One folder level: sub-folders first, then its files. Folders open and close without JavaScript. */
+function FolderContents({ folder, token, download }: { folder: TreeFolder<ShareDoc>; token: string; download: boolean }) {
+  return (
+    <ul className="divide-y divide-line">
+      {folder.folders.map((f) => (
+        <li key={`d:${f.name}`}>
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 hover:bg-bg [&::-webkit-details-marker]:hidden">
+              <Folder className="size-5 shrink-0 text-navy" strokeWidth={1.6} />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold" dir="auto">{f.name}</span>
+              <span className="shrink-0 text-xs text-ink-3"><span className="num">{f.count}</span> مستند</span>
+              <ChevronLeft className="size-4 shrink-0 text-ink-3 transition group-open:-rotate-90" strokeWidth={1.75} />
+            </summary>
+            <div className="me-0 ms-4 border-s-2 border-line">
+              <FolderContents folder={f} token={token} download={download} />
+            </div>
+          </details>
+        </li>
+      ))}
+      {folder.files.map((d) => (
+        <li key={d.id} className="flex items-center gap-3 px-4 py-3.5">
+          <FileText className="size-5 shrink-0 text-ink-3" strokeWidth={1.5} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium" dir="auto">{d.title}</div>
+            <div className="text-xs text-ink-3">{d.type_name}{d.expiry_date ? <> · ينتهي <span className="num">{fmtDate(d.expiry_date)}</span></> : null}</div>
+          </div>
+          <a href={`/api/share/${token}/file?doc=${d.id}`} target="_blank" rel="noreferrer" className="rounded-ctl border border-line-strong px-3 py-1.5 text-sm hover:bg-bg">عرض</a>
+          {download && (
+            <a href={`/api/share/${token}/file?doc=${d.id}&download=1`} className="rounded-ctl bg-navy px-3 py-1.5 text-sm text-white hover:bg-navy-hover">تحميل</a>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
