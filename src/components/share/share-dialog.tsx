@@ -11,8 +11,10 @@ import { waNumber } from "@/lib/utils";
 export type ShareDoc = { id: string; title: string };
 
 export function ShareDialog({
-  scope, clientId, transactionId, documents, phone, label = "مشاركة", preselect, size,
+  scope, clientId, transactionId, documents, phone, label = "مشاركة", preselect, size, folderDepth,
 }: {
+  /** The documents are one folder: the link opens inside it, this many levels down. */
+  folderDepth?: number;
   preselect?: boolean;
   size?: "sm" | "md";
   scope: "transaction" | "client_folder" | "documents";
@@ -36,7 +38,7 @@ export function ShareDialog({
     const r = await createShareLink({
       scope, client_id: clientId ?? null, transaction_id: transactionId ?? null,
       document_ids: scope === "documents" ? picked : undefined,
-      days: Number(days), pin: pin || undefined, allow_download: download,
+      days: Number(days), pin: pin || undefined, allow_download: download, folder_depth: folderDepth,
     });
     setBusy(false);
     if (!r.ok || !r.data) return toast.error(r.ok ? "تعذر الإنشاء" : r.error);

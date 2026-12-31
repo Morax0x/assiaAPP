@@ -39,7 +39,7 @@ export function sharePaths(docs: { client_id: string; folder: string | null }[],
 }
 
 /** Folders sorted by name («الموظفون» first, as in the library); files keep the order given. */
-export function buildTree<T extends { path: string[] }>(docs: T[], name = "", depth = 0): TreeFolder<T> {
+export function buildTree<T extends { path: string[] }>(docs: T[], empty: string[][] = [], name = "", depth = 0): TreeFolder<T> {
   const files: T[] = [];
   const sub = new Map<string, T[]>();
   docs.forEach((d) => {
@@ -48,9 +48,20 @@ export function buildTree<T extends { path: string[] }>(docs: T[], name = "", de
     const list = sub.get(next);
     if (list) list.push(d); else sub.set(next, [d]);
   });
+  empty.forEach((p) => { const next = p[depth]; if (next !== undefined && !sub.has(next)) sub.set(next, []); });
   const rank = (n: string) => (n === EMPLOYEES_FOLDER ? 0 : 1);
   const folders = [...sub.entries()]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, "ar"))
-    .map(([n, list]) => buildTree(list, n, depth + 1));
+    .map(([n, list]) => buildTree(list, empty.filter((p) => p[depth] === n), n, depth + 1));
   return { name, folders, files, count: docs.length };
+}
+
+/**
+ * For a link to one folder: how many of the leading `depth` levels every document really shares.
+ * Documents moved after sharing may no longer agree; only the levels still in common are removed.
+ */
+export function folderDepth(paths: string[][], depth: number): number {
+  let n = 0;
+  while (n < depth && paths[0]?.[n] !== undefined && paths.every((p) => p[n] === paths[0][n])) n++;
+  return n;
 }

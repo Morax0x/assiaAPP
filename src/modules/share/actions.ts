@@ -16,6 +16,7 @@ const schema = z.object({
   days: z.number().int().min(1).max(30),
   pin: z.string().regex(/^\d{4,8}$/, "الرمز من 4 إلى 8 أرقام").optional().or(z.literal("")),
   allow_download: z.boolean().default(true),
+  folder_depth: z.number().int().min(1).max(20).optional(),
 });
 
 export async function createShareLink(input: z.input<typeof schema>): Promise<Result<{ url: string }>> {
@@ -27,7 +28,7 @@ export async function createShareLink(input: z.input<typeof schema>): Promise<Re
     if (v.scope === "client_folder" && !v.client_id) throw new Error("العميل مطلوب");
     if (v.scope === "documents" && !v.document_ids?.length) throw new Error("اختر مستنداً واحداً على الأقل");
 
-    const token = newToken();
+    const token = newToken() + (v.scope === "documents" && v.folder_depth ? `f${v.folder_depth}` : "");
     const expires = new Date(Date.now() + v.days * 86400_000).toISOString();
     const { data: link, error } = await supabase
       .from("share_links")

@@ -1,14 +1,14 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { pinCookieName, pinCookieValue, sha256 } from "@/lib/share";
-import { EMPLOYEES_FOLDER, sharePaths, type ShareClient } from "@/lib/share-tree";
+import { pinCookieName, pinCookieValue, sha256, tokenDepth } from "@/lib/share";
+import { EMPLOYEES_FOLDER, folderDepth, sharePaths, type ShareClient } from "@/lib/share-tree";
 
 export type ShareDoc = { id: string; title: string; mime_type: string; expiry_date: string | null; type_name: string; path: string[] };
 export type ShareResult =
   | { state: "invalid" }
   | { state: "pin"; locked: boolean }
-  | { state: "ok"; link: { id: string; scope: string; allow_download: boolean }; clientName: string; heading: string; docs: ShareDoc[]; officeName: string };
+  | { state: "ok"; link: { id: string; scope: string; allow_download: boolean }; clientName: string; heading: string; docs: ShareDoc[]; emptyFolders: string[][]; folderName: string; officeName: string };
 
 export async function resolveShare(token: string, opts: { count?: boolean } = {}): Promise<ShareResult> {
   const admin = createAdminClient();
@@ -71,9 +71,22 @@ export async function resolveShare(token: string, opts: { count?: boolean } = {}
     id: d.id, title: d.title, mime_type: d.mime_type, expiry_date: d.expiry_date, type_name: d.document_types?.name ?? "", path: paths[i],
   }));
 
+  // a link to one folder opens inside it
+  const depth = link.scope === "documents" ? folderDepth(paths, tokenDepth(token)) : 0;
+  const folder = depth ? paths[0].slice(0, depth) : [];
+  let emptyFolders: string[][] = [];
+  if (depth && clientIds.length === 1) {
+    const { data } = await admin.from("document_folders").select("path").eq("client_id", clientIds[0]);
+    emptyFolders = (data ?? [])
+      .map((r) => String(r.path).split("/").filter(Boolean))
+      .filter((p) => p.length > depth && folder.every((seg, i) => p[i] === seg))
+      .map((p) => p.slice(depth));
+  }
+  if (depth) docs.forEach((d) => { d.path = d.path.slice(depth); });
+
   if (opts.count) {
     await admin.from("share_links").update({ last_viewed_at: new Date().toISOString(), view_count: (link.view_count ?? 0) + 1 }).eq("id", link.id);
   }
   const { data: os } = await admin.from("office_settings").select("office_name").single();
-  return { state: "ok", link: { id: link.id, scope: link.scope, allow_download: link.allow_download }, clientName: client?.name ?? root.filter((n) => n !== EMPLOYEES_FOLDER).at(-1) ?? "", heading, docs, officeName: os?.office_name ?? "" };
+  return { state: "ok", link: { id: link.id, scope: link.scope, allow_download: link.allow_download }, clientName: client?.name ?? root.filter((n) => n !== EMPLOYEES_FOLDER).at(-1) ?? "", heading, docs, emptyFolders, folderName: folder.at(-1) ?? "", officeName: os?.office_name ?? "" };
 }

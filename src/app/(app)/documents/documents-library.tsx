@@ -88,6 +88,8 @@ export function DocumentsLibrary({
   const allPicked = React.useMemo(() => { const s = new Set(pickedDocs); pickedFolders.forEach((ids) => ids.forEach((i) => s.add(i))); return s; }, [pickedDocs, pickedFolders]);
   const subFolders = React.useMemo(() => [...pickedFolders.keys()].filter((k) => k.startsWith("d")).map((k) => ({ clientId: k.slice(1, 37), path: k.slice(38).replace(/^\//, "") })), [pickedFolders]);
   const shareDocs = React.useMemo(() => docs.filter((d) => allPicked.has(d.id) || pickedClients.has(d.client_id)).map((d) => ({ id: d.id, title: d.title })), [docs, allPicked, pickedClients]);
+  // exactly one sub-folder picked and nothing else: its link opens inside it
+  const pickedDepth = pickedFolders.size === 1 && subFolders.length === 1 && !pickedDocs.size && !pickedClients.size ? subFolders[0].path.split("/").length : undefined;
   const stopSelecting = () => { setSelecting(false); setPickedDocs(new Set()); setPickedFolders(new Map()); setPickedClients(new Set()); };
   const toggleDoc = (id: string) => setPickedDocs((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const folderSel = (key: string, ids: string[], clientId?: string | string[]) => selecting ? { on: pickedFolders.has(key), toggle: () => {
@@ -397,6 +399,12 @@ export function DocumentsLibrary({
       ];
       return (
         <div className="min-h-[55vh] space-y-4" {...cm.bind(areaMenu)}>
+          {canShare && dirs.length > 0 && (() => {
+            const inside = own.filter((d) => folderDocIds(client.id, prefix).includes(d.id)).map((d) => ({ id: d.id, title: d.title }));
+            return inside.length > 0 && (
+              <ShareDialog key={`${client.id}/${prefix}/${inside.length}`} scope="documents" documents={inside} folderDepth={dirs.length} preselect size="sm" label={`مشاركة مجلد «${dirs[dirs.length - 1]}»`} />
+            );
+          })()}
           {canWrite && (
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => setNewFolderOpen(true)}><FolderPlus /> مجلد جديد</Button>
@@ -534,7 +542,7 @@ export function DocumentsLibrary({
               <span className="text-[15px] font-semibold text-navy"><b className="num">{allPicked.size}</b> مستند محدد</span>
               <span className="text-xs text-ink-3">اضغط على المجلدات أو المستندات لتحديدها</span>
               <div className="ms-auto flex gap-2">
-                {canShare && shareDocs.length > 0 && <ShareDialog key={shareDocs.map((d) => d.id).join()} scope="documents" documents={shareDocs} preselect size="sm" label="مشاركة برابط" />}
+                {canShare && shareDocs.length > 0 && <ShareDialog key={shareDocs.map((d) => d.id).join()} scope="documents" documents={shareDocs} folderDepth={pickedDepth} preselect size="sm" label="مشاركة برابط" />}
                 {canWrite && canMove && allPicked.size > 0 && <MoveDocumentsDialog ids={[...allPicked]} currentClientId="" targets={moveTargets} onDone={stopSelecting} label="جعلها مستندات عميل / موظف" />}
                 {canConvert && pickedDocs.size > 0 && pickedFolders.size === 0 && <ConvertToClientDialog ids={[...allPicked]} companies={companies} onDone={stopSelecting} label="نقل المستندات المحددة إلى ملف عميل جديد" />}
                 {canDelete && (allPicked.size > 0 || pickedFolders.size > 0) && (

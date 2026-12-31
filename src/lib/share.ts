@@ -37,3 +37,6 @@ export const pinCookieValue = (linkId: string) =>
 export function siteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 }
+
+/** A link to one folder ends with "f<levels>" after the 32 random characters. It is part of the hashed token, so it cannot be altered. */
+export const tokenDepth = (token: string) => Number(/^.{32}f(\d{1,2})$/.exec(token)?.[1] ?? 0);

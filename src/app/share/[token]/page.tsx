@@ -38,13 +38,14 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         {r.state === "ok" && (
           <div className="rounded-card border border-line bg-surface">
             <div className="border-b border-line px-4 py-4">
-              <div className="text-xs text-ink-3">{r.clientName}</div>
-              <h1 className="mt-0.5 text-base font-semibold">{r.heading}</h1>
+              {/* a link to one folder never names the folder or client it belongs to */}
+              {!r.folderName && <div className="text-xs text-ink-3">{r.clientName}</div>}
+              <h1 className="mt-0.5 text-base font-semibold"><span dir="auto">{r.folderName || r.heading}</span></h1>
             </div>
-            {r.docs.length === 0 ? (
+            {r.docs.length === 0 && r.emptyFolders.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-ink-3">لا توجد مستندات متاحة</p>
             ) : (
-              <FolderContents folder={buildTree(r.docs)} token={token} download={r.link.allow_download} />
+              <FolderContents folder={buildTree(r.docs, r.emptyFolders)} token={token} download={r.link.allow_download} />
             )}
           </div>
         )}
